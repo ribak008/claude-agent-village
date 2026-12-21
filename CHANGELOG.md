@@ -4,6 +4,7 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Dev: GitHub Actions runs `claude plugin validate .` and `claude plugin test .` on every push and pull request; the README shows its badge.
 ## 0.6.0 — 2026-12-21
 
 - Pane: **Clear camp** button in the header, shown once any subagent has finished. It takes the finished and failed subagents off the map and the list, and they stay off.

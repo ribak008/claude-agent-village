@@ -1,5 +1,7 @@
 # Claude Agent Village
 
+[![Test](https://github.com/ribak008/claude-agent-village/actions/workflows/test.yml/badge.svg)](https://github.com/ribak008/claude-agent-village/actions/workflows/test.yml)
+
 A Claude Code mod that shows your session's subagents as workers in an animated pixel-art village.
 
 ![The village with subagents at work: reading in the library, editing in the workshop, searching in the mine, one waiting by the river and three finished at the camp](docs/images/village.png)
@@ -58,6 +60,8 @@ Built with mods support in Claude Code 2.1.353, and checked in the desktop app.
 claude plugin validate .
 claude plugin test .
 ```
+
+GitHub runs both on every push and pull request (`.github/workflows/test.yml`), with the latest Claude Code and no credentials.
 
 The screenshot above is drawn from sample subagents; `bun scripts/screenshot.ts` regenerates it (needs Playwright with Chromium).
 

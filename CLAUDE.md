@@ -27,7 +27,7 @@ claude plugin validate .
 claude plugin test .
 ```
 
-Run both before committing. Tests live next to the code as `hooks/*.test.tsx`.
+Run both before committing. GitHub runs them too on every push and pull request (`.github/workflows/test.yml`); check it is green before pushing to `main`. Tests live next to the code as `hooks/*.test.tsx`.
 
 ## Rules for the map
 
