@@ -1,5 +1,12 @@
 # Claude Agent Village
 
+> **Working memory.** Start here, then open only what the work needs:
+> - `TASKS.md` — the task list; each task has its own file in `docs/tasks/`. Read just the one in progress.
+> - `CHANGELOG.md` — what changed; add to `Unreleased` when a task is done.
+> - `docs/DECISIONS.md` — design decisions already made; don't reopen them without reason, and add new ones.
+>
+> Follow "Cómo trabajar una tarea" in `TASKS.md` to start and close a task.
+
 A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as workers in an animated pixel-art village, in a pane beside the chat.
 
 ## Layout

@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this mod. Versions match `version` in `.claude-plugin/plugin.json`.
+
+## Unreleased
+
+- Docs: `CLAUDE.md`, task list (`TASKS.md`, `docs/tasks/`), decisions log and this changelog.
+
+## 0.2.0 — 2026-12-21
+
+- Pane: summary header with a count per state and a bar of finished subagents.
+- Pane: each subagent is a card colored by state, showing its place, what it is doing, tool count and last tool; busy ones first, children indented.
+- Pane: friendlier empty state.
+- Map: speech bubble over busy workers with the tool in use (`zZ` waiting, `✓` done, `!` failed).
+- Map: colored ring at each worker's feet for its state.
+- Map: occupancy badge on each sign.
+- Map: smoke, sparks, pages and dust at busy places.
+- Map: richer hover tooltip.
+- Code: places and states in one shared table, `hooks/places.ts`.
+
+## 0.1.0
+
+- First release: subagents as villagers in a pixel-art village, with a list and a **View** button per subagent.
