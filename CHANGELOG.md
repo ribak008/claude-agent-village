@@ -5,6 +5,7 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 ## Unreleased
 
 - Map: the hens peck on the grass by the road instead of standing on the house roofs.
+- Map: flowers no longer sit on trees, roofs, market stalls or the fence. They grow in beds along the path to the gate, by the cave, the crystals and the houses; the cave roof and fence are mended where they were.
 
 ## 0.4.0 — 2026-12-21
 
