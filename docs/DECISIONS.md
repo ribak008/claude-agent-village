@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-21 — Siete por lugar, en dos filas
+Se eligió una segunda fila detrás (hasta 4) en vez de mandar a los que sobran a caminar: los que caminan no dirían en qué lugar están y el mapa se reinicia a cada llamada. Mismo tamaño de sprite (escalar el pixel-art se ve borroso). Siete deja ~10 KB de margen en la mitad norte con todo lleno.
+
 ## 2026-12-21 — Retocar el arte del mapa a nivel de píxel
 No hay generador de `hooks/assets.ts` en el repo. Para mover adornos, `NORTH`/`SOUTH` se decodifican a una grilla de 320×224 (cada `<path>` es un color; `M`/`m` mueven, `h` pinta) y se vuelven a codificar en el mismo formato, que reproduce el original byte a byte. Las flores van encima de todo, así que cada copia es idéntica: se borran con su plantilla, y los huecos que dejan sobre la cerca, el mercado o la cueva se rellenan con otra copia del mismo objeto (o a mano, como la cima de la cueva). Las flores solo van sobre pasto, lejos de los lugares donde se paran los aldeanos y del perro.
 

@@ -11,7 +11,7 @@ const SPOTS: Record<Zone, readonly [number, number]> = {
   square: [152, 118],
   pond: [112, 182],
   mine: [72, 308],
-  campfire: [244, 272],
+  campfire: [222, 280],
 }
 
 const SIGNS: readonly (readonly [number, number, Zone])[] = [
@@ -22,7 +22,12 @@ const SIGNS: readonly (readonly [number, number, Zone])[] = [
   [264, 248, 'campfire'],
 ]
 
+// Up to three stand in front, the newest; up to four more wait a step behind,
+// between them, so a crowd shows before it is counted.
 const SEATS = 3
+const BACK_SEATS = 4
+const STEP = 18
+const BEHIND = 9
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 const escape = (text: string) => text.replace(/[&<>"]/g, c => ENTITIES[c]!)
@@ -81,7 +86,7 @@ const southLife = () =>
   rect(270, 268, 10, 10, '#ff8a2e', cycle('height', '10;8;9', 0.5)) +
   rect(273, 272, 4, 6, '#ffe25a', cycle('y', '272;271;273', 0.4)) +
   walker('f3', [20, 326], [290, 326], 30) +
-  animal('dog', 196, 286, 0.8) +
+  animal('dog', 180, 290, 0.8) +
   // The hens peck on the grass between the road and the houses.
   animal('hen', 66, 348, 0.7) +
   animal('hen', 88, 352, 0.9) +
@@ -113,7 +118,7 @@ function thought(row: AgentRow): readonly [string, string] {
   return [row.lastTool ?? '…', '#222']
 }
 
-function worker(x: number, y: number, row: AgentRow, id: string, hasBubble: boolean) {
+function worker(x: number, y: number, row: AgentRow, id: string, bubbleAt?: number) {
   const mood = moodOf(row.status)
   const place = PLACES[zoneOf(row)]
   const title = escape(
@@ -128,7 +133,7 @@ function worker(x: number, y: number, row: AgentRow, id: string, hasBubble: bool
     `<ellipse cx="${x + 8}" cy="${y + 15}" rx="7.5" ry="2.5" fill="none" stroke="${MOODS[mood].hex}" stroke-width="1"${mood === 'running' ? '' : ' opacity=".8"'}/>`
   const [text, ink] = thought(row)
 
-  return `<g><title>${title}</title>${ring}${body}${hasBubble ? bubble(x + 8, y - 11, text, ink, mood === 'running') : ''}</g>`
+  return `<g><title>${title}</title>${ring}${body}${bubbleAt === undefined ? '' : bubble(x + 8, bubbleAt, text, ink, mood === 'running')}</g>`
 }
 
 function label(x: number, y: number, text: string, fill: string, ink: string, stripe?: string) {
@@ -201,18 +206,25 @@ function half(rows: readonly AgentRow[], part: 0 | 1) {
     const [x, y] = SPOTS[zone]
     // The newest arrivals are the ones worth a seat.
     const here = rows.filter(row => zoneOf(row) === zone)
-    const seated = here.slice(-SEATS)
-    const last = seated[seated.length - 1]
+    const front = here.slice(-SEATS)
+    const back = here.slice(-(SEATS + BACK_SEATS), -SEATS)
+    const last = front[front.length - 1]
     if (!last || !isHere(y)) continue
     if (here.some(row => moodOf(row.status) === 'running')) effects += BUSY[zone]?.() ?? ''
 
-    seated.forEach((row, i) => {
-      const who = rows.indexOf(row) % WORKERS.length
-      workers.add(who)
-      // Bubbles would overlap in a crowd; the newest arrival speaks for it.
-      actors += worker(x + i * 18 - (seated.length - 1) * 9, y, row, `w${who}`, row === last)
-    })
-    const extra = here.length - seated.length
+    const line = (seated: readonly AgentRow[], rowY: number) =>
+      seated.forEach((row, i) => {
+        const who = rows.indexOf(row) % WORKERS.length
+        workers.add(who)
+        // Bubbles would overlap in a crowd; the newest arrival speaks for it,
+        // above the heads of the row behind.
+        const bubbleAt = row === last ? y - 11 - (back.length ? BEHIND : 0) : undefined
+        actors += worker(x + i * STEP - ((seated.length - 1) * STEP) / 2, rowY, row, `w${who}`, bubbleAt)
+      })
+    // The back row is drawn first, so the front row stands over it.
+    line(back, y - BEHIND)
+    line(front, y)
+    const extra = here.length - front.length - back.length
     const text = extra ? `+${extra} more here` : last.description
     actors += label(x + 8, y + 19, text, '#fff', '#222', MOODS[moodOf(last.status)].hex)
   }

@@ -30,7 +30,7 @@ test('task text cannot inject markup into the drawing', () => {
 test('a crowded place counts who does not fit, and stays within the limit', () => {
   const many = Array.from({ length: 50 }, (_, i) => row({ id: `a${i}`, lastTool: 'Read' }))
   const parts = village(many)
-  expect(parts.join('').includes('+47')).toBe(true)
+  expect(parts.join('').includes('+43')).toBe(true)
   expect(parts.every(svg => svg.length < 131072)).toBe(true)
 })
 
@@ -78,6 +78,14 @@ test('the village fills the width of the pane', async ($, on) => {
   }
 })
 
+test('a crowd stands in two rows, and only the newest speaks', () => {
+  const crowd = Array.from({ length: 7 }, (_, i) => row({ id: `a${i}`, lastTool: 'Read' }))
+  const [north] = village(crowd)
+  expect((north.match(/<title>/g) ?? []).length).toBe(7)
+  expect(north.includes('more here')).toBe(false)
+  expect((north.match(/>Read<\/text>/g) ?? []).length).toBe(1)
+})
+
 test('the village is pure vector, since a pane strips embedded images', () => {
   const svg = village([]).join('')
   expect(svg.includes('<image')).toBe(false)
@@ -87,9 +95,10 @@ test('the village is pure vector, since a pane strips embedded images', () => {
 
 test('each half stays within the limit with every place full', () => {
   const tools = ['Read', 'Edit', 'Grep', 'Bash']
+  const seven = [0, 1, 2, 3, 4, 5, 6]
   const full = [
-    ...tools.flatMap(lastTool => [0, 1, 2].map(i => row({ id: lastTool + i, lastTool }))),
-    ...['waiting', 'completed'].flatMap(status => [0, 1, 2].map(i => row({ id: status + i, status }))),
+    ...tools.flatMap(lastTool => seven.map(i => row({ id: lastTool + i, lastTool }))),
+    ...['waiting', 'completed'].flatMap(status => seven.map(i => row({ id: status + i, status }))),
   ]
   for (const svg of village(full)) expect(svg.length < 131072).toBe(true)
 })

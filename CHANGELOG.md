@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Map: up to seven villagers per place. The three newest stand in front; up to four more wait a step behind them. Past seven, the label still counts the rest (`+N more here`).
+- Map: the campfire crowd stands left of the fire so it stays in view; the dog moved to make room.
 - Map: the hens peck on the grass by the road instead of standing on the house roofs.
 - Map: flowers no longer sit on trees, roofs, market stalls or the fence. They grow in beds along the path to the gate, by the cave, the crystals and the houses; the cave roof and fence are mended where they were.
 
