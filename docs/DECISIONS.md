@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-21 — Avisar solo de transiciones vistas
+Un toast sale cuando un agente que el panel ya vio vivo pasa a terminado o fallido. Uno visto por primera vez ya terminado (p. ej. tras recargar el mod o cambiar el `shape`) no avisa: es historia, no noticia. Así una recarga nunca repite avisos, sin guardar aparte qué se avisó.
+
 ## 2026-12-21 — El tiempo avanza redibujando solo con agentes vivos
 `refresh()` no escribe si nada cambió, así que el panel no se redibujaría para mover el tiempo. El tic de 2 s llama `$.ui.invalidate('ui.render')` solo si hay algún agente en curso o esperando: con todos terminados no se redibuja y el mapa no reinicia sus animaciones en vano. No se guarda la hora en el atom para no escribir el estado cada 2 s.
 

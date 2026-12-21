@@ -81,6 +81,8 @@ test('parallel subagents keep every tool call', async ($, on) => {
 
 test('an agent the engine no longer lists is not left running', async ($, on) => {
   mock.clock(on)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => (toasts.push(e.text), { value: undefined }))
   let isListed = true
   on('agent.list', () => ({
     value: isListed
@@ -99,6 +101,7 @@ test('an agent the engine no longer lists is not left running', async ($, on) =>
     '✓ web-fetch · Check license',
   )
   await ui.unmount()
+  expect(toasts).toEqual(['✓ web-fetch finished: Check license in 0s'])
 })
 
 test('the header counts each state, and busy agents come first', async ($, on) => {
@@ -169,4 +172,46 @@ test('a long run shows hours and minutes', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /tool call/ }))?.text).toBe('📚 Library · reading · 1h 3m · 1 tool call · last: Read')
   await ui.unmount()
+})
+
+test('a subagent that finishes or fails says so once', async ($, on) => {
+  const clock = mock.clock(on)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => (toasts.push(e.text), { value: undefined }))
+  const status: Record<string, string> = { a1: 'running', a2: 'running' }
+  on('agent.list', () => ({
+    value: [
+      { id: 'a1', type: 'Explore', description: 'Find usages', status: status.a1, kind: 'local_agent' },
+      { id: 'a2', type: 'general-purpose', description: 'Deploy', status: status.a2, kind: 'local_agent' },
+    ] as never,
+  }))
+  on('tool.call', () => ({ result: {} }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  const complete = (agentId: string) =>
+    $.turn.complete({ agentId, turnId: 't', answer: 'ok', reason: 'answer', durationMs: 1, isAborted: false })
+
+  await $.tool.call({ tool: 'Grep', pattern: 'x', agentId: 'a1' })
+  await complete('a1')
+  expect(toasts).toEqual([])
+
+  await clock.advance(45_000)
+  status.a1 = 'completed'
+  status.a2 = 'killed'
+  await complete('a1')
+  await complete('a1')
+  await complete('a2')
+  expect(toasts).toEqual(['✓ Explore finished: Find usages in 45s', '✕ general-purpose failed: Deploy in 45s'])
+})
+
+test('an agent first seen already finished does not toast', async ($, on) => {
+  mock.clock(on)
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => (toasts.push(e.text), { value: undefined }))
+  on('agent.list', () => ({
+    value: [{ id: 'a1', type: 'Explore', description: 'Old', status: 'completed', kind: 'local_agent' } as never],
+  }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+
+  await $.turn.complete({ agentId: 'a1', turnId: 't', answer: 'ok', reason: 'answer', durationMs: 1, isAborted: false })
+  expect(toasts).toEqual([])
 })

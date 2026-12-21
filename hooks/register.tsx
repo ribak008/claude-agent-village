@@ -41,8 +41,31 @@ async function refresh($: EngineInterface) {
   // Skips the write, and its redraw, when nothing changed. The merge runs
   // again inside the updater so a concurrent count is not overwritten.
   if (JSON.stringify(merge(seen, roster, now)) !== JSON.stringify(seen)) {
-    await update($, agents, rows => merge(rows, roster, now))
+    let ended: AgentRow[] = []
+    await update($, agents, rows => {
+      const next = merge(rows, roster, now)
+      ended = endings(rows, next)
+
+      return next
+    })
+    for (const row of ended) $.ui.toast(farewell(row))
   }
+}
+
+// The agents a merge saw finish or fail: live before, over after. One that is
+// first seen already over, or that was over before a reload, is not news.
+function endings(before: readonly AgentRow[], after: readonly AgentRow[]) {
+  const wasLive = new Set(before.filter(row => !isOver(row.status)).map(row => row.id))
+
+  return after.filter(row => wasLive.has(row.id) && isOver(row.status))
+}
+
+function farewell(row: AgentRow) {
+  const mood = moodOf(row.status)
+  const verb = mood === 'failed' ? 'failed' : 'finished'
+  const time = row.startedAt === undefined ? '' : ` in ${formatDuration((row.endedAt ?? row.startedAt) - row.startedAt)}`
+
+  return `${MOODS[mood].mark} ${row.type} ${verb}: ${row.description}${time}`
 }
 
 // Refreshes, then redraws while any agent is live so its time moves on. With

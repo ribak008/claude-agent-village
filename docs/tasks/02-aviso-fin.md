@@ -1,6 +1,6 @@
 # 02 — Aviso al terminar o fallar
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** alta
 - **Grupo:** Uso diario
 
@@ -20,4 +20,4 @@ Los cambios de estado se detectan en `refresh()` / `merge()` de `hooks/register.
 - Test: un agente pasa de `running` a `completed` y se ve un toast.
 
 ## Registro
-_(vacío)_
+- 2026-12-21 — Hecha. `refresh()` compara las filas antes y después del `merge` dentro del updater (`endings()`): avisa de cada agente que estaba vivo y ahora terminó, falló o fue detenido, también si el roster lo dejó de listar. Texto: `✓ Explore finished: Find usages in 45s` / `✕ general-purpose failed: Deploy in 45s`. Toast flotante sin `key` (la `key` solo aplica a `place: "bar"`); no se repite porque la transición vivo→terminado ocurre una sola vez. Tests: aviso único al terminar y al fallar, aviso al dejar de listarse, sin aviso para un agente visto ya terminado.
