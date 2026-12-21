@@ -6,7 +6,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 
 | # | Tarea | Grupo | Prioridad | Estado |
 | --- | --- | --- | --- | --- |
-| 01 | [Tiempo de cada agente](docs/tasks/01-tiempo-agente.md) | Uso diario | alta | pendiente |
+| 01 | [Tiempo de cada agente](docs/tasks/01-tiempo-agente.md) | Uso diario | alta | hecha |
 | 02 | [Aviso al terminar o fallar](docs/tasks/02-aviso-fin.md) | Uso diario | alta | pendiente |
 | 03 | [Botón "Limpiar campamento"](docs/tasks/03-limpiar-campamento.md) | Uso diario | media | pendiente |
 | 04 | [Más aldeanos por lugar](docs/tasks/04-mas-aldeanos.md) | Pueblo | media | pendiente |

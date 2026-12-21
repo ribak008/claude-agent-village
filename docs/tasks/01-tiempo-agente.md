@@ -1,6 +1,6 @@
 # 01 — Tiempo de cada agente
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** alta
 - **Grupo:** Uso diario
 
@@ -22,4 +22,4 @@ Que cada tarjeta muestre cuánto lleva trabajando el agente o cuánto tardó, po
 - Test nuevo con el reloj controlado; los tests existentes siguen pasando.
 
 ## Registro
-_(vacío)_
+- 2026-12-21 — Hecha. `AgentRow` guarda `startedAt`/`endedAt`; `merge(seen, roster, now)` los pone (sigue pura). Atom `agents-2`. `formatDuration` en `hooks/places.ts`. La tarjeta muestra el tiempo tras el estado: `⛏ Mine · searching · 2m 14s · 1 tool call · last: Grep`. El tic de 2 s llama `$.ui.invalidate('ui.render')` solo si hay agentes vivos (ver DECISIONS). Tests con `mock.clock`: avanza en curso, fijo al terminar, formato `45s` / `2m 14s` / `1h 3m`.

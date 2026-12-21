@@ -6,6 +6,10 @@ export type AgentRow = {
   parentId?: string
   toolCount: number
   lastTool?: string
+  /** When the pane first saw the agent, in `$.clock.now()` milliseconds. */
+  startedAt?: number
+  /** When the pane first saw it finished or failed. */
+  endedAt?: number
 }
 
 declare module 'claude-code' {

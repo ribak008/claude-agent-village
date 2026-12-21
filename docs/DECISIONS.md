@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-21 — El tiempo avanza redibujando solo con agentes vivos
+`refresh()` no escribe si nada cambió, así que el panel no se redibujaría para mover el tiempo. El tic de 2 s llama `$.ui.invalidate('ui.render')` solo si hay algún agente en curso o esperando: con todos terminados no se redibuja y el mapa no reinicia sus animaciones en vano. No se guarda la hora en el atom para no escribir el estado cada 2 s.
+
 ## 2026-12-21 — Memoria del proyecto en archivos md
 Tareas en `TASKS.md` + un archivo por tarea en `docs/tasks/`, cambios en `CHANGELOG.md`, decisiones aquí. Así cada sesión carga solo lo que necesita. Tareas y decisiones en español (notas de trabajo); `CHANGELOG.md`, `CLAUDE.md` y README en inglés (públicos).
 

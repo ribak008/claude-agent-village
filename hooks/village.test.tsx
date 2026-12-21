@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 import { village, zoneOf } from './village'
 import type { AgentRow } from '../types'
@@ -35,6 +35,7 @@ test('a crowded place counts who does not fit, and stays within the limit', () =
 })
 
 test('the desktop pane draws the village, the terminal does not', async ($, on) => {
+  mock.clock(on)
   on('agent.list', () => ({ value: [] }))
   const pane = {
     plugin: 'agent-monitor',
@@ -56,6 +57,7 @@ test('the desktop pane draws the village, the terminal does not', async ($, on) 
 })
 
 test('the village fills the width of the pane', async ($, on) => {
+  mock.clock(on)
   on('agent.list', () => ({ value: [] }))
 
   for (const [bodyColumns, width] of [[80, 640], [60, 480], [200, 640]] as const) {

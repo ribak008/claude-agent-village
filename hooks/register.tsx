@@ -2,42 +2,54 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { AgentRow } from '../types'
-import { MOODS, PLACES, moodOf, zoneOf, type Mood } from './places'
+import { MOODS, PLACES, formatDuration, moodOf, zoneOf, type Mood } from './places'
 import { village } from './village'
 
 const PANE = 'agent-monitor'
 const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
-  shape: 'agents-1',
+  shape: 'agents-2',
 })
 
+const isOver = (status: string) => ['completed', 'failed', 'killed'].includes(status)
+
 // Merges the engine's roster into what was seen, so an agent the roster drops
-// stays on the pane, marked as completed.
-function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[]) {
+// stays on the pane, marked as completed. `now` stamps when an agent is first
+// seen and when it is first seen over; it is passed in to keep this pure.
+function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: number) {
   const listed = new Set(roster.map(one => one.id))
   const next = new Map(
-    seen.map(row => {
-      const isLive = !['completed', 'failed', 'killed'].includes(row.status)
-
-      return [row.id, isLive && !listed.has(row.id) ? { ...row, status: 'completed' } : row]
-    }),
+    seen.map(row => [
+      row.id,
+      !isOver(row.status) && !listed.has(row.id) ? { ...row, status: 'completed' } : row,
+    ]),
   )
 
   for (const { id, type, description, status, parentId } of roster) {
     const old = next.get(id)
-    next.set(id, { toolCount: 0, ...old, id, type, description, status, parentId })
+    next.set(id, { toolCount: 0, startedAt: now, ...old, id, type, description, status, parentId })
   }
 
-  return [...next.values()].slice(-50)
+  return [...next.values()]
+    .map(row => (isOver(row.status) && row.endedAt === undefined ? { ...row, endedAt: now } : row))
+    .slice(-50)
 }
 
 async function refresh($: EngineInterface) {
   const roster = await $.agent.list()
+  const now = await $.clock.now()
   const seen = await read($, agents)
   // Skips the write, and its redraw, when nothing changed. The merge runs
   // again inside the updater so a concurrent count is not overwritten.
-  if (JSON.stringify(merge(seen, roster)) !== JSON.stringify(seen)) {
-    await update($, agents, rows => merge(rows, roster))
+  if (JSON.stringify(merge(seen, roster, now)) !== JSON.stringify(seen)) {
+    await update($, agents, rows => merge(rows, roster, now))
   }
+}
+
+// Refreshes, then redraws while any agent is live so its time moves on. With
+// none live there is nothing to move, and the map keeps its animations.
+async function tick($: EngineInterface) {
+  await refresh($)
+  if ((await read($, agents)).some(row => !isOver(row.status))) $.ui.invalidate('ui.render')
 }
 
 const RANK: Record<Mood, number> = { running: 0, waiting: 1, failed: 2, done: 3 }
@@ -58,7 +70,7 @@ export const register: Register = on => {
     })
     void $.ui.open({ id: PANE, title: 'Subagents' })
     // Catches status changes no event reports, such as a killed agent.
-    $.clock.every(2000, () => void refresh($))
+    $.clock.every(2000, () => void tick($))
 
     return next(e)
   })
@@ -105,6 +117,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button, Progress } = $.ui.resolve(e)
     const rows = await read($, agents)
+    const now = await $.clock.now()
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
     if (e.surface !== 'terminal') {
@@ -163,7 +176,9 @@ export const register: Register = on => {
         {ordered(rows).map(row => {
           const mood = moodOf(row.status)
           const place = PLACES[zoneOf(row)]
-          const isOver = mood === 'done' || mood === 'failed'
+          const isDone = mood === 'done' || mood === 'failed'
+          const time =
+            row.startedAt === undefined ? '' : `${formatDuration((row.endedAt ?? now) - row.startedAt)} · `
 
           return (
             <Box
@@ -176,12 +191,13 @@ export const register: Register = on => {
               {...(isTerminal ? {} : { borderStyle: 'round', borderColor: MOODS[mood].ink, paddingX: 1 })}
             >
               <Box flexDirection="column" flexShrink={1}>
-                <Text bold={mood === 'running'} dimColor={isOver}>
+                <Text bold={mood === 'running'} dimColor={isDone}>
                   {row.parentId ? '└ ' : ''}
                   <Text color={MOODS[mood].ink}>{MOODS[mood].mark}</Text> {row.type} · {row.description}
                 </Text>
                 <Text dimColor>
                   {place.icon} {place.name} · {mood === 'running' ? place.doing : MOODS[mood].label} ·{' '}
+                  {time}
                   {row.toolCount} tool {row.toolCount === 1 ? 'call' : 'calls'}
                   {row.lastTool ? ` · last: ${row.lastTool}` : ''}
                 </Text>

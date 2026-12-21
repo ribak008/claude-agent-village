@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 const PANE = {
   plugin: 'agent-monitor',
@@ -15,6 +15,7 @@ const PANE = {
 } as const
 
 test('the pane follows a subagent from running to completed', async ($, on) => {
+  mock.clock(on)
   let status: 'running' | 'completed' = 'running'
   on('agent.list', () => ({
     value: [
@@ -31,7 +32,7 @@ test('the pane follows a subagent from running to completed', async ($, on) => {
     expect((await ui.find({ type: 'Text', text: /Find config files/ }))?.text).toBe(
       '● Explore · Find config files',
     )
-    expect((await ui.find({ type: 'Text', text: /Grep/ }))?.text).toBe('⛏ Mine · searching · 1 tool call · last: Grep')
+    expect((await ui.find({ type: 'Text', text: /Grep/ }))?.text).toBe('⛏ Mine · searching · 0s · 1 tool call · last: Grep')
     await ui.unmount()
   }
 
@@ -42,11 +43,12 @@ test('the pane follows a subagent from running to completed', async ($, on) => {
   expect((await ui.find({ type: 'Text', text: /Find config files/ }))?.text).toBe(
     '✓ Explore · Find config files',
   )
-  expect((await ui.find({ type: 'Text', text: /Camp/ }))?.text).toBe('🔥 Camp · done · 1 tool call · last: Grep')
+  expect((await ui.find({ type: 'Text', text: /Camp/ }))?.text).toBe('🔥 Camp · done · 0s · 1 tool call · last: Grep')
   await ui.unmount()
 })
 
 test('the pane says when there are no subagents', async ($, on) => {
+  mock.clock(on)
   on('agent.list', () => ({ value: [] }))
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
@@ -55,6 +57,7 @@ test('the pane says when there are no subagents', async ($, on) => {
 })
 
 test('parallel subagents keep every tool call', async ($, on) => {
+  mock.clock(on)
   const roster = ['a1', 'a2'].map(id => ({
     id, type: 'Explore', description: id, status: 'running', kind: 'local_agent',
   }))
@@ -70,13 +73,14 @@ test('parallel subagents keep every tool call', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const counts = await ui.findAll({ type: 'Text', text: /tool calls/ })
   expect(counts.map(one => one.text)).toEqual([
-    '⛏ Mine · searching · 2 tool calls · last: Grep',
-    '⛏ Mine · searching · 2 tool calls · last: Grep',
+    '⛏ Mine · searching · 0s · 2 tool calls · last: Grep',
+    '⛏ Mine · searching · 0s · 2 tool calls · last: Grep',
   ])
   await ui.unmount()
 })
 
 test('an agent the engine no longer lists is not left running', async ($, on) => {
+  mock.clock(on)
   let isListed = true
   on('agent.list', () => ({
     value: isListed
@@ -98,6 +102,7 @@ test('an agent the engine no longer lists is not left running', async ($, on) =>
 })
 
 test('the header counts each state, and busy agents come first', async ($, on) => {
+  mock.clock(on)
   const roster = [
     { id: 'a1', type: 'Explore', description: 'Old done', status: 'completed', kind: 'local_agent' },
     { id: 'a2', type: 'Explore', description: 'Busy one', status: 'running', kind: 'local_agent' },
@@ -119,5 +124,49 @@ test('the header counts each state, and busy agents come first', async ($, on) =
     '◐ Explore · Sleepy one',
     '✓ Explore · Old done',
   ])
+  await ui.unmount()
+})
+
+test('a card shows how long its agent has run, fixed once it is done', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  let status: 'running' | 'completed' = 'running'
+  on('agent.list', () => ({
+    value: [{ id: 'a1', type: 'Explore', description: 'Slow search', status, kind: 'local_agent' } as never],
+  }))
+  on('tool.call', () => ({ result: {} }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+
+  const timeOf = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    const line = (await ui.find({ type: 'Text', text: /tool call/ }))?.text
+    await ui.unmount()
+
+    return line?.split(' · ')[2]
+  }
+
+  await $.tool.call({ tool: 'Grep', pattern: 'x', agentId: 'a1' })
+  await clock.advance(45_000)
+  expect(await timeOf()).toBe('45s')
+  await clock.advance(89_000)
+  expect(await timeOf()).toBe('2m 14s')
+
+  status = 'completed'
+  await $.turn.complete({ agentId: 'a1', turnId: 't1', answer: 'done', reason: 'answer', durationMs: 1, isAborted: false })
+  await clock.advance(3_600_000)
+  expect(await timeOf()).toBe('2m 14s')
+})
+
+test('a long run shows hours and minutes', async ($, on) => {
+  const clock = mock.clock(on)
+  on('agent.list', () => ({
+    value: [{ id: 'a1', type: 'Explore', description: 'Long one', status: 'running', kind: 'local_agent' } as never],
+  }))
+  on('tool.call', () => ({ result: {} }))
+
+  await $.tool.call({ tool: 'Read', file_path: '/x', agentId: 'a1' })
+  await clock.advance((60 + 3) * 60_000 + 20_000)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /tool call/ }))?.text).toBe('📚 Library · reading · 1h 3m · 1 tool call · last: Read')
   await ui.unmount()
 })
