@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-21
+
 - Map: up to seven villagers per place. The three newest stand in front; up to four more wait a step behind them. Past seven, the label still counts the rest (`+N more here`).
 - Map: the campfire crowd stands left of the fire so it stays in view; the dog moved to make room.
 - Map: the hens peck on the grass by the road instead of standing on the house roofs.
