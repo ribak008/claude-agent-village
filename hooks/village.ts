@@ -82,9 +82,10 @@ const southLife = () =>
   rect(273, 272, 4, 6, '#ffe25a', cycle('y', '272;271;273', 0.4)) +
   walker('f3', [20, 326], [290, 326], 30) +
   animal('dog', 196, 286, 0.8) +
-  animal('hen', 40, 384, 0.7) +
-  animal('hen', 60, 392, 0.9) +
-  animal('hen', 262, 388, 0.6)
+  // The hens peck on the grass between the road and the houses.
+  animal('hen', 66, 348, 0.7) +
+  animal('hen', 88, 352, 0.9) +
+  animal('hen', 112, 349, 0.6)
 
 const FONT = 'font-family="monospace"'
 

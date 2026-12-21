@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Map: the hens peck on the grass by the road instead of standing on the house roofs.
+
 ## 0.4.0 — 2026-12-21
 
 - Toast when a subagent finishes or fails, with how long it took (`✓ Explore finished: Find usages in 45s`). Once per agent; never repeated after a reload.
