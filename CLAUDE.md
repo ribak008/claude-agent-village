@@ -1,0 +1,39 @@
+# Claude Agent Village
+
+A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as workers in an animated pixel-art village, in a pane beside the chat.
+
+## Layout
+
+- `hooks/register.tsx` — the hooks module: keeps the roster in the `agents` atom, opens the pane, registers `/agents-monitor`, and renders the pane (summary header, map, agent cards).
+- `hooks/village.ts` — draws the map as two SVG strings (north and south halves).
+- `hooks/places.ts` — the single source of truth for places (zones) and states (moods): names, icons, colors, and which tool sends an agent where. Map and list both read it.
+- `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand.
+- `types/index.d.ts` — the `$.state` contract (`AgentRow`).
+- `.claude-plugin/` — `plugin.json` (the plugin) and `marketplace.json` (so it installs from this repo).
+
+## Commands
+
+```
+claude plugin validate .
+claude plugin test .
+```
+
+Run both before committing. Tests live next to the code as `hooks/*.test.tsx`.
+
+## Rules for the map
+
+- Each half must stay under 131072 bytes: one `Svg` element may not be larger. A test checks it with every place full; run it after adding anything to the drawing.
+- Pure vector only: a pane strips embedded images, so no `<image>` and no `data:` URLs.
+- Escape all agent text (descriptions, tool names) with `escape()` before it enters the SVG.
+- The map redraws on every tool call, so animations restart often: keep them short loops; long cycles (like day/night) never get far.
+- Workers pick their sprite from their index in the stored roster; sort a copy for display, never the atom itself.
+
+## Pane
+
+- Elements come from `$.ui.resolve(e)`. The terminal surface has no `Svg`: it shows header and list only.
+- Colors in the pane use theme keys (`MOODS[mood].ink`); colors in the SVG use hex (`MOODS[mood].hex`).
+- If the shape of `AgentRow` changes, bump the atom's `shape` tag in `register.tsx` so stale stored values are declined.
+
+## Releasing
+
+Users install from `main` via the marketplace. Bump `version` in `.claude-plugin/plugin.json` for every release so `claude plugin update` picks it up. Keep README in step with what the pane shows.
