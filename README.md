@@ -19,7 +19,7 @@ Each subagent is a character. Where it stands tells you what it is doing:
 
 A speech bubble over each busy worker names the tool it is using, the ring at its feet shows its state (green working, amber waiting, grey done, red failed), each sign counts who is there, and busy places come alive with smoke, sparks, flying pages or dust.
 
-Above the map, a header counts the subagents in each state with a bar of how many have finished. Below it, a card for each subagent shows its state, place, how long it has run (or took), tool count and last tool, busy ones first, with a **View** button that opens its transcript. When a subagent finishes or fails, a short toast says so. In a terminal the header and list are shown without the map.
+Above the map, a header counts the subagents in each state with a bar of how many have finished; once any have, a **Clear camp** button takes the finished and failed ones off the map and the list. Below it, a card for each subagent shows its state, place, how long it has run (or took), tool count and last tool, busy ones first, with a **View** button that opens its transcript. When a subagent finishes or fails, a short toast says so. In a terminal the header and list are shown without the map.
 
 ## Install
 

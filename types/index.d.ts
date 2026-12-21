@@ -14,6 +14,6 @@ export type AgentRow = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-monitor': { agents: Shaped<AgentRow[]> }
+    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[] }
   }
 }

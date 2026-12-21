@@ -8,7 +8,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | --- | --- | --- | --- | --- |
 | 01 | [Tiempo de cada agente](docs/tasks/01-tiempo-agente.md) | Uso diario | alta | hecha |
 | 02 | [Aviso al terminar o fallar](docs/tasks/02-aviso-fin.md) | Uso diario | alta | hecha |
-| 03 | [Botón "Limpiar campamento"](docs/tasks/03-limpiar-campamento.md) | Uso diario | media | pendiente |
+| 03 | [Botón "Limpiar campamento"](docs/tasks/03-limpiar-campamento.md) | Uso diario | media | hecha |
 | 04 | [Más aldeanos por lugar](docs/tasks/04-mas-aldeanos.md) | Pueblo | media | hecha |
 | 05 | [Padre/hijo en el mapa](docs/tasks/05-padre-hijo-mapa.md) | Pueblo | baja | pendiente |
 | 06 | [Celebración al terminar](docs/tasks/06-celebracion.md) | Pueblo | baja | pendiente |

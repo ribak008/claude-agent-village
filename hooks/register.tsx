@@ -9,22 +9,28 @@ const PANE = 'agent-monitor'
 const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
   shape: 'agents-2',
 })
+// Ids taken away with "Clear camp". The engine keeps listing an agent after it
+// ends, so without this the next refresh would bring it back.
+const cleared = atom({ plugin: 'agent-monitor', key: 'cleared' } as const, [])
+const CLEARED_KEPT = 200
 
 const isOver = (status: string) => ['completed', 'failed', 'killed'].includes(status)
 
 // Merges the engine's roster into what was seen, so an agent the roster drops
 // stays on the pane, marked as completed. `now` stamps when an agent is first
 // seen and when it is first seen over; it is passed in to keep this pure.
-function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: number) {
+// Agents in `gone` were cleared from the camp: they stay out.
+function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: number, gone: ReadonlySet<string>) {
   const listed = new Set(roster.map(one => one.id))
   const next = new Map(
-    seen.map(row => [
+    seen.filter(row => !gone.has(row.id)).map(row => [
       row.id,
       !isOver(row.status) && !listed.has(row.id) ? { ...row, status: 'completed' } : row,
     ]),
   )
 
   for (const { id, type, description, status, parentId } of roster) {
+    if (gone.has(id)) continue
     const old = next.get(id)
     next.set(id, { toolCount: 0, startedAt: now, ...old, id, type, description, status, parentId })
   }
@@ -38,18 +44,28 @@ async function refresh($: EngineInterface) {
   const roster = await $.agent.list()
   const now = await $.clock.now()
   const seen = await read($, agents)
+  const gone = new Set(await read($, cleared))
   // Skips the write, and its redraw, when nothing changed. The merge runs
   // again inside the updater so a concurrent count is not overwritten.
-  if (JSON.stringify(merge(seen, roster, now)) !== JSON.stringify(seen)) {
+  if (JSON.stringify(merge(seen, roster, now, gone)) !== JSON.stringify(seen)) {
     let ended: AgentRow[] = []
     await update($, agents, rows => {
-      const next = merge(rows, roster, now)
+      const next = merge(rows, roster, now, gone)
       ended = endings(rows, next)
 
       return next
     })
     for (const row of ended) $.ui.toast(farewell(row))
   }
+}
+
+// Takes the finished and failed agents off the list and the map, and
+// remembers their ids so a refresh does not bring them back.
+async function clearCamp($: EngineInterface) {
+  const over = (await read($, agents)).filter(row => isOver(row.status)).map(row => row.id)
+  await update($, cleared, ids => [...ids, ...over.filter(id => !ids.includes(id))].slice(-CLEARED_KEPT))
+  const gone = new Set(over)
+  await update($, agents, rows => rows.filter(row => !gone.has(row.id)))
 }
 
 // The agents a merge saw finish or fail: live before, over after. One that is
@@ -187,6 +203,13 @@ export const register: Register = on => {
               max={rows.length}
               valueText={`${finished} of ${rows.length} finished`}
             />
+            {finished > 0 && (
+              <Box flexDirection="row">
+                <Button key="clear-camp" onPress={() => clearCamp($)}>
+                  Clear camp
+                </Button>
+              </Box>
+            )}
           </Box>
         )}
         {map}

@@ -4,6 +4,7 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Pane: **Clear camp** button in the header, shown once any subagent has finished. It takes the finished and failed subagents off the map and the list, and they stay off.
 - Docs: the README opens with a screenshot of the village; `scripts/screenshot.ts` regenerates it.
 - Dev: `scripts/map.ts`, pixel tools to edit the map art in `hooks/assets.ts` (decode to a grid and back, find, move and mend decorations).
 

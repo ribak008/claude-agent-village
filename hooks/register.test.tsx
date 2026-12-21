@@ -215,3 +215,36 @@ test('an agent first seen already finished does not toast', async ($, on) => {
   await $.turn.complete({ agentId: 'a1', turnId: 't', answer: 'ok', reason: 'answer', durationMs: 1, isAborted: false })
   expect(toasts).toEqual([])
 })
+
+test('clearing the camp takes finished agents away for good', async ($, on) => {
+  mock.clock(on)
+  const roster = [
+    { id: 'a1', type: 'Explore', description: 'Done one', status: 'completed', kind: 'local_agent' },
+    { id: 'a2', type: 'Explore', description: 'Busy one', status: 'running', kind: 'local_agent' },
+    { id: 'a3', type: 'Explore', description: 'Broken one', status: 'failed', kind: 'local_agent' },
+  ]
+  on('agent.list', () => ({ value: roster as never }))
+  on('tool.call', () => ({ result: {} }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+
+  await $.tool.call({ tool: 'Read', file_path: '/x', agentId: 'a2' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect(await ui.find({ key: 'clear-camp' })).toBeTruthy()
+    await ui.unmount()
+  }
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'clear-camp' })
+  await ui.unmount()
+
+  // The engine still lists them; a refresh must not bring them back.
+  await $.turn.complete({ agentId: 'a2', turnId: 't', answer: 'ok', reason: 'answer', durationMs: 1, isAborted: false })
+
+  const after = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const titles = await after.findAll({ type: 'Text', text: /Explore · / })
+  expect(titles.map(one => one.text)).toEqual(['● Explore · Busy one'])
+  expect(await after.find({ key: 'clear-camp' })).toBeFalsy()
+  await after.unmount()
+})

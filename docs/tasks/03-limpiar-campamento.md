@@ -1,6 +1,6 @@
 # 03 — Botón "Limpiar campamento"
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** media
 - **Grupo:** Uso diario
 
@@ -20,4 +20,4 @@ La lista guarda hasta 50 agentes (`merge`, `.slice(-50)`). El encabezado está e
 - Test que lo cubre.
 
 ## Registro
-_(vacío)_
+- 2026-12-21: botón `Clear camp` (key `clear-camp`) bajo la barra del encabezado, en terminal y escritorio, solo si hay terminados o fallidos. `clearCamp()` guarda sus ids en un atom aparte, `cleared` (últimos 200), y los quita de `agents`. `merge()` recibe esos ids y los salta tanto en el roster como en lo ya visto, así un refresco que corra a la vez tampoco los devuelve. No cambia `AgentRow`, así que el `shape` sigue en `agents-2`. Test: `clearing the camp takes finished agents away for good`.

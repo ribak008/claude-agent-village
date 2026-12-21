@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-21 — Limpiar campamento con un atom de ids aparte
+Los ids limpiados van en un atom propio (`cleared`, sin `shape`) en vez de marcar las filas: así `AgentRow` no cambia y no hace falta subir el `shape` (que borraría la lista guardada). Se guardan los últimos 200 ids, más que los 50 de la lista, para que un agente viejo que el motor aún lista no reaparezca. `merge()` filtra esos ids también en lo ya visto, por si un refresco concurrente alcanzó a escribirlos.
+
 ## 2026-12-21 — Siete por lugar, en dos filas
 Se eligió una segunda fila detrás (hasta 4) en vez de mandar a los que sobran a caminar: los que caminan no dirían en qué lugar están y el mapa se reinicia a cada llamada. Mismo tamaño de sprite (escalar el pixel-art se ve borroso). Siete deja ~10 KB de margen en la mitad norte con todo lleno.
 
