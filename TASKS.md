@@ -12,7 +12,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 04 | [Más aldeanos por lugar](docs/tasks/04-mas-aldeanos.md) | Pueblo | media | hecha |
 | 05 | [Padre/hijo en el mapa](docs/tasks/05-padre-hijo-mapa.md) | Pueblo | baja | pendiente |
 | 06 | [Celebración al terminar](docs/tasks/06-celebracion.md) | Pueblo | baja | pendiente |
-| 07 | [Captura o GIF en el README](docs/tasks/07-readme-captura.md) | Presentación | alta | pendiente |
+| 07 | [Captura o GIF en el README](docs/tasks/07-readme-captura.md) | Presentación | alta | hecha |
 | 08 | [Ícono del plugin](docs/tasks/08-icono.md) | Presentación | media | pendiente |
 | 09 | [Tests automáticos en GitHub](docs/tasks/09-ci.md) | Presentación | media | pendiente |
 | 10 | [Textos en español / bilingüe](docs/tasks/10-idioma.md) | Presentación | baja | pendiente |

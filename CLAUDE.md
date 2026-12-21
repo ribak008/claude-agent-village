@@ -16,6 +16,7 @@ A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as
 - `hooks/places.ts` — the single source of truth for places (zones) and states (moods): names, icons, colors, and which tool sends an agent where. Map and list both read it.
 - `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand: change the map art with `scripts/map.ts`.
 - `scripts/map.ts` — pixel tools for the map art: decode a half to a pixel grid and back, find, move and mend decorations. `bun scripts/map.ts check | render <dir> [grid] | free <dir> | flowers`.
+- `scripts/screenshot.ts` — draws the village with sample subagents and saves `docs/images/village.png` for the README (`bun scripts/screenshot.ts`, needs Playwright). Rerun it when the map changes.
 - `types/index.d.ts` — the `$.state` contract (`AgentRow`).
 - `.claude-plugin/` — `plugin.json` (the plugin) and `marketplace.json` (so it installs from this repo).
 

@@ -1,6 +1,6 @@
 # 07 — Captura o GIF en el README
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** alta
 - **Grupo:** Presentación
 
@@ -17,4 +17,4 @@ Una imagen del pueblo al inicio del README, para que quien llegue al repo entien
 - La imagen se ve bien en GitHub, pesa menos de 1 MB.
 
 ## Registro
-_(vacío)_
+- 2026-12-21: `scripts/screenshot.ts` dibuja `village()` con 11 agentes de ejemplo (los 6 lugares, los 4 estados, tres en el campamento) y toma la captura con Playwright a 2× tras 1,2 s para que se vean los efectos. `docs/images/village.png` (1280×1792, ~170 KB) va al inicio del README. Solo PNG: el usuario descartó el GIF.

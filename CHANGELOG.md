@@ -4,6 +4,7 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Docs: the README opens with a screenshot of the village; `scripts/screenshot.ts` regenerates it.
 - Dev: `scripts/map.ts`, pixel tools to edit the map art in `hooks/assets.ts` (decode to a grid and back, find, move and mend decorations).
 
 ## 0.5.0 — 2026-12-21

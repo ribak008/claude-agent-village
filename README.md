@@ -2,6 +2,8 @@
 
 A Claude Code mod that shows your session's subagents as workers in an animated pixel-art village.
 
+![The village with subagents at work: reading in the library, editing in the workshop, searching in the mine, one waiting by the river and three finished at the camp](docs/images/village.png)
+
 ## What you see
 
 Each subagent is a character. Where it stands tells you what it is doing:
@@ -56,6 +58,8 @@ Built with mods support in Claude Code 2.1.353, and checked in the desktop app.
 claude plugin validate .
 claude plugin test .
 ```
+
+The screenshot above is drawn from sample subagents; `bun scripts/screenshot.ts` regenerates it (needs Playwright with Chromium).
 
 ## Credits
 
