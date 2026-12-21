@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-21 — CI con la última versión de Claude Code
+El workflow instala `@anthropic-ai/claude-code` sin fijar versión: los usuarios corren la última, así que conviene enterarse si una versión nueva rompe el mod. Si eso pasa, fijar la versión es la salida rápida. Sin credenciales: `validate` y `test` funcionan sin conexión a la API.
+
 ## 2026-12-21 — Limpiar campamento con un atom de ids aparte
 Los ids limpiados van en un atom propio (`cleared`, sin `shape`) en vez de marcar las filas: así `AgentRow` no cambia y no hace falta subir el `shape` (que borraría la lista guardada). Se guardan los últimos 200 ids, más que los 50 de la lista, para que un agente viejo que el motor aún lista no reaparezca. `merge()` filtra esos ids también en lo ya visto, por si un refresco concurrente alcanzó a escribirlos.
 
