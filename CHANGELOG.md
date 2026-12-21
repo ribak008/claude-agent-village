@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-21
+
 - Pane: each card shows how long its subagent has run, or how long it took once over (`45s`, `2m 14s`, `1h 3m`). The time moves on every 2 s while any subagent is live.
 - Docs: `CLAUDE.md`, task list (`TASKS.md`, `docs/tasks/`), decisions log and this changelog.
 
