@@ -1,0 +1,5 @@
+{
+  "name": "claude-agent-village",
+  "owner": { "name": "ribak008" },
+  "plugins": [{ "name": "agent-monitor", "source": "./" }]
+}

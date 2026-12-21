@@ -1,0 +1,93 @@
+import { expect, test } from 'claude-code/testing'
+
+import { village, zoneOf } from './village'
+import type { AgentRow } from '../types'
+
+const row = (over: Partial<AgentRow>): AgentRow => ({
+  id: 'a1',
+  type: 'Explore',
+  description: 'Find clips',
+  status: 'running',
+  toolCount: 1,
+  ...over,
+})
+
+test('the place says what the agent is doing', () => {
+  expect(zoneOf(row({ lastTool: 'Read' }))).toBe('library')
+  expect(zoneOf(row({ lastTool: 'Edit' }))).toBe('workshop')
+  expect(zoneOf(row({ lastTool: 'Grep' }))).toBe('mine')
+  expect(zoneOf(row({ lastTool: 'Bash' }))).toBe('square')
+  expect(zoneOf(row({ status: 'waiting', lastTool: 'Read' }))).toBe('pond')
+  expect(zoneOf(row({ status: 'completed', lastTool: 'Read' }))).toBe('campfire')
+})
+
+test('task text cannot inject markup into the drawing', () => {
+  const svg = village([row({ description: '<a>&"' })]).join('')
+  expect(svg.includes('<a>')).toBe(false)
+  expect(svg.includes('&lt;a&gt;&amp;')).toBe(true)
+})
+
+test('a crowded place counts who does not fit, and stays within the limit', () => {
+  const many = Array.from({ length: 50 }, (_, i) => row({ id: `a${i}`, lastTool: 'Read' }))
+  const parts = village(many)
+  expect(parts.join('').includes('+47')).toBe(true)
+  expect(parts.every(svg => svg.length < 131072)).toBe(true)
+})
+
+test('the desktop pane draws the village, the terminal does not', async ($, on) => {
+  on('agent.list', () => ({ value: [] }))
+  const pane = {
+    plugin: 'agent-monitor',
+    component: 'Pane',
+    requestId: 'agent-monitor',
+    props: {
+      title: 'Subagents', isFocused: false, bodyColumns: 60, placement: 'dock',
+      scroll: { offset: 0, bodyRows: 20 }, view: {},
+    },
+  } as const
+
+  const desktop = await $.ui.mount({ ...pane, surface: 'desktop' })
+  expect((await desktop.findAll({ type: 'Svg' })).length).toBe(2)
+  await desktop.unmount()
+
+  const terminal = await $.ui.mount({ ...pane, surface: 'terminal' })
+  expect((await terminal.findAll({ type: 'Svg' })).length).toBe(0)
+  await terminal.unmount()
+})
+
+test('the village fills the width of the pane', async ($, on) => {
+  on('agent.list', () => ({ value: [] }))
+
+  for (const [bodyColumns, width] of [[80, 640], [60, 480], [200, 640]] as const) {
+    const ui = await $.ui.mount({
+      plugin: 'agent-monitor',
+      component: 'Pane',
+      requestId: 'agent-monitor',
+      surface: 'desktop',
+      props: {
+        title: 'Subagents', isFocused: false, bodyColumns, placement: 'dock',
+        scroll: { offset: 0, bodyRows: 20 }, view: {},
+      },
+    })
+    const [map] = await ui.findAll({ type: 'Svg' })
+    expect(map?.props.width).toBe(width)
+    expect(map?.props.height).toBe((width * 7) / 10)
+    await ui.unmount()
+  }
+})
+
+test('the village is pure vector, since a pane strips embedded images', () => {
+  const svg = village([]).join('')
+  expect(svg.includes('<image')).toBe(false)
+  expect(svg.includes('data:')).toBe(false)
+  expect(svg.includes('<animateTransform')).toBe(true)
+})
+
+test('each half stays within the limit with every place full', () => {
+  const tools = ['Read', 'Edit', 'Grep', 'Bash']
+  const full = [
+    ...tools.flatMap(lastTool => [0, 1, 2].map(i => row({ id: lastTool + i, lastTool }))),
+    ...['waiting', 'completed'].flatMap(status => [0, 1, 2].map(i => row({ id: status + i, status }))),
+  ]
+  for (const svg of village(full)) expect(svg.length < 131072).toBe(true)
+})
