@@ -1,1 +1,1 @@
-{ "name": "agent-monitor", "version": "0.1.0", "description": "Live pane of this session's subagents", "types": "./types/index.d.ts" }
+{ "name": "agent-monitor", "version": "0.1.0", "description": "Live pane of this session's subagents", "types": "./types/index.d.ts", "license": "MIT" }

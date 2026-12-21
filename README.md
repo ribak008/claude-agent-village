@@ -58,3 +58,7 @@ claude plugin test .
 ## Credits
 
 Pixel art from [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by pixel-boy, released under CC0. It is stored as vector paths in `hooks/assets.ts`.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The pixel art is CC0, see Credits.
