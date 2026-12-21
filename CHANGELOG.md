@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Dev: `scripts/map.ts`, pixel tools to edit the map art in `hooks/assets.ts` (decode to a grid and back, find, move and mend decorations).
+
 ## 0.5.0 — 2026-12-21
 
 - Map: up to seven villagers per place. The three newest stand in front; up to four more wait a step behind them. Past seven, the label still counts the rest (`+N more here`).

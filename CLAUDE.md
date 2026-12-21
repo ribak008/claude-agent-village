@@ -14,7 +14,8 @@ A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as
 - `hooks/register.tsx` — the hooks module: keeps the roster in the `agents` atom, opens the pane, registers `/agents-monitor`, and renders the pane (summary header, map, agent cards).
 - `hooks/village.ts` — draws the map as two SVG strings (north and south halves).
 - `hooks/places.ts` — the single source of truth for places (zones) and states (moods): names, icons, colors, and which tool sends an agent where. Map and list both read it.
-- `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand.
+- `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand: change the map art with `scripts/map.ts`.
+- `scripts/map.ts` — pixel tools for the map art: decode a half to a pixel grid and back, find, move and mend decorations. `bun scripts/map.ts check | render <dir> [grid] | free <dir> | flowers`.
 - `types/index.d.ts` — the `$.state` contract (`AgentRow`).
 - `.claude-plugin/` — `plugin.json` (the plugin) and `marketplace.json` (so it installs from this repo).
 
@@ -31,6 +32,7 @@ Run both before committing. Tests live next to the code as `hooks/*.test.tsx`.
 
 - Each half must stay under 131072 bytes: one `Svg` element may not be larger. A test checks it with every place full; run it after adding anything to the drawing.
 - Pure vector only: a pane strips embedded images, so no `<image>` and no `data:` URLs.
+- Decorations go on plain grass only, clear of the places where villagers stand (`bun scripts/map.ts free <dir>` marks the free spots). Edit scripts start from the map as it is in git: run twice, a script edits its own output.
 - Escape all agent text (descriptions, tool names) with `escape()` before it enters the SVG.
 - The map redraws on every tool call, so animations restart often: keep them short loops; long cycles (like day/night) never get far.
 - Workers pick their sprite from their index in the stored roster; sort a copy for display, never the atom itself.
