@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { AgentRow } from '../types'
+import { MOODS, PLACES, moodOf, zoneOf, type Mood } from './places'
 import { village } from './village'
 
 const PANE = 'agent-monitor'
@@ -38,6 +39,16 @@ async function refresh($: EngineInterface) {
     await update($, agents, rows => merge(rows, roster))
   }
 }
+
+const RANK: Record<Mood, number> = { running: 0, waiting: 1, failed: 2, done: 3 }
+
+// Busy agents first, newest first within each state. The stored order stays
+// as it is: the map picks each worker's look from it.
+const ordered = (rows: readonly AgentRow[]) =>
+  rows
+    .map((row, i) => ({ row, i }))
+    .sort((a, b) => RANK[moodOf(a.row.status)] - RANK[moodOf(b.row.status)] || b.i - a.i)
+    .map(({ row }) => row)
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -92,7 +103,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Button } = $.ui.resolve(e)
+    const { Box, Text, Button, Progress } = $.ui.resolve(e)
     const rows = await read($, agents)
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
@@ -117,25 +128,70 @@ export const register: Register = on => {
       )
     }
 
+    const tally = (mood: Mood) => rows.filter(row => moodOf(row.status) === mood).length
+    const finished = tally('done') + tally('failed')
+    const isTerminal = e.surface === 'terminal'
+
     return (
       <Box flexDirection="column" gap={1}>
+        {rows.length > 0 && (
+          <Box flexDirection="column" gap={1}>
+            <Box flexDirection="row" gap={2} flexWrap="wrap">
+              {(['running', 'waiting', 'done', 'failed'] as const)
+                .filter(mood => tally(mood) > 0)
+                .map(mood => (
+                  <Text key={`tally-${mood}`} color={MOODS[mood].ink}>
+                    {MOODS[mood].mark} {tally(mood)} {MOODS[mood].label}
+                  </Text>
+                ))}
+            </Box>
+            <Progress
+              label="Subagents finished"
+              value={finished}
+              max={rows.length}
+              valueText={`${finished} of ${rows.length} finished`}
+            />
+          </Box>
+        )}
         {map}
-        {rows.length === 0 && <Text dimColor>No subagents yet.</Text>}
-        {rows.map(row => (
-          <Box flexDirection="column" paddingLeft={row.parentId ? 2 : 0}>
-            <Text bold={row.status === 'running'}>
-              {row.status} · {row.type} · {row.description}
-            </Text>
-            <Box flexDirection="row" gap={2}>
-              <Text dimColor>
-                {row.toolCount} tool calls{row.lastTool ? ` · last: ${row.lastTool}` : ''}
-              </Text>
+        {rows.length === 0 && (
+          <Box flexDirection="column">
+            <Text dimColor>No subagents yet.</Text>
+            <Text dimColor>The village is quiet. Ask Claude to launch some subagents to watch it fill up.</Text>
+          </Box>
+        )}
+        {ordered(rows).map(row => {
+          const mood = moodOf(row.status)
+          const place = PLACES[zoneOf(row)]
+          const isOver = mood === 'done' || mood === 'failed'
+
+          return (
+            <Box
+              key={`card-${row.id}`}
+              flexDirection="row"
+              justifyContent="space-between"
+              alignItems="center"
+              gap={1}
+              marginLeft={row.parentId ? 2 : 0}
+              {...(isTerminal ? {} : { borderStyle: 'round', borderColor: MOODS[mood].ink, paddingX: 1 })}
+            >
+              <Box flexDirection="column" flexShrink={1}>
+                <Text bold={mood === 'running'} dimColor={isOver}>
+                  {row.parentId ? '└ ' : ''}
+                  <Text color={MOODS[mood].ink}>{MOODS[mood].mark}</Text> {row.type} · {row.description}
+                </Text>
+                <Text dimColor>
+                  {place.icon} {place.name} · {mood === 'running' ? place.doing : MOODS[mood].label} ·{' '}
+                  {row.toolCount} tool {row.toolCount === 1 ? 'call' : 'calls'}
+                  {row.lastTool ? ` · last: ${row.lastTool}` : ''}
+                </Text>
+              </Box>
               <Button key={`view-${row.id}`} onPress={() => $.ui.view({ agentId: row.id })}>
                 View
               </Button>
             </Box>
-          </Box>
-        ))}
+          )
+        })}
       </Box>
     )
   })

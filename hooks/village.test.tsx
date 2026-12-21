@@ -91,3 +91,20 @@ test('each half stays within the limit with every place full', () => {
   ]
   for (const svg of village(full)) expect(svg.length < 131072).toBe(true)
 })
+
+test('a busy worker says its tool, and the sign counts who is there', () => {
+  const [north] = village([row({ lastTool: 'Edit' }), row({ id: 'a2', lastTool: 'Edit' })])
+  expect(north.includes('>Edit</text>')).toBe(true)
+  expect(/>Workshop<\/text>.*?>2<\/text>/.test(north)).toBe(true)
+})
+
+test('only a place with someone at work shows its smoke', () => {
+  const smoke = 'fill="#e6e6e6"'
+  expect(village([row({ lastTool: 'Edit' })])[0].includes(smoke)).toBe(true)
+  expect(village([row({ lastTool: 'Read' })])[0].includes(smoke)).toBe(false)
+})
+
+test('a tool name cannot inject markup into its bubble', () => {
+  const svg = village([row({ lastTool: '<b>' })]).join('')
+  expect(svg.includes('<b>')).toBe(false)
+})

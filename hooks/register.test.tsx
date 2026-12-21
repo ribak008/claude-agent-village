@@ -29,9 +29,9 @@ test('the pane follows a subagent from running to completed', async ($, on) => {
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /Find config files/ }))?.text).toBe(
-      'running · Explore · Find config files',
+      '● Explore · Find config files',
     )
-    expect((await ui.find({ type: 'Text', text: /Grep/ }))?.text).toBe('1 tool calls · last: Grep')
+    expect((await ui.find({ type: 'Text', text: /Grep/ }))?.text).toBe('⛏ Mine · searching · 1 tool call · last: Grep')
     await ui.unmount()
   }
 
@@ -40,8 +40,9 @@ test('the pane follows a subagent from running to completed', async ($, on) => {
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Text', text: /Find config files/ }))?.text).toBe(
-    'completed · Explore · Find config files',
+    '✓ Explore · Find config files',
   )
+  expect((await ui.find({ type: 'Text', text: /Camp/ }))?.text).toBe('🔥 Camp · done · 1 tool call · last: Grep')
   await ui.unmount()
 })
 
@@ -69,8 +70,8 @@ test('parallel subagents keep every tool call', async ($, on) => {
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const counts = await ui.findAll({ type: 'Text', text: /tool calls/ })
   expect(counts.map(one => one.text)).toEqual([
-    '2 tool calls · last: Grep',
-    '2 tool calls · last: Grep',
+    '⛏ Mine · searching · 2 tool calls · last: Grep',
+    '⛏ Mine · searching · 2 tool calls · last: Grep',
   ])
   await ui.unmount()
 })
@@ -91,7 +92,32 @@ test('an agent the engine no longer lists is not left running', async ($, on) =>
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /Check license/ }))?.text).toBe(
-    'completed · web-fetch · Check license',
+    '✓ web-fetch · Check license',
   )
+  await ui.unmount()
+})
+
+test('the header counts each state, and busy agents come first', async ($, on) => {
+  const roster = [
+    { id: 'a1', type: 'Explore', description: 'Old done', status: 'completed', kind: 'local_agent' },
+    { id: 'a2', type: 'Explore', description: 'Busy one', status: 'running', kind: 'local_agent' },
+    { id: 'a3', type: 'Explore', description: 'Sleepy one', status: 'waiting', kind: 'local_agent' },
+    { id: 'a4', type: 'Explore', description: 'Busy two', status: 'running', kind: 'local_agent' },
+  ]
+  on('agent.list', () => ({ value: roster as never }))
+  on('tool.call', () => ({ result: {} }))
+  await $.tool.call({ tool: 'Read', file_path: '/x', agentId: 'a2' })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const tallies = await ui.findAll({ type: 'Text', text: /^[●◐✓✕] \d/ })
+  expect(tallies.map(one => one.text)).toEqual(['● 2 working', '◐ 1 waiting', '✓ 1 done'])
+  expect(await ui.find({ type: 'Text', text: /1 of 4 finished/ })).toBeTruthy()
+  const titles = await ui.findAll({ type: 'Text', text: /Explore · / })
+  expect(titles.map(one => one.text)).toEqual([
+    '● Explore · Busy two',
+    '● Explore · Busy one',
+    '◐ Explore · Sleepy one',
+    '✓ Explore · Old done',
+  ])
   await ui.unmount()
 })
