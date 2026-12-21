@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-21
+
 - Toast when a subagent finishes or fails, with how long it took (`✓ Explore finished: Find usages in 45s`). Once per agent; never repeated after a reload.
 
 ## 0.3.0 — 2026-12-21
