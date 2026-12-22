@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-22
+
 - Themes: `/agents-monitor theme neon` turns the village into a cyberpunk city where each subagent is a Claude pet, on the map and on its card; `/agents-monitor theme village` goes back. The choice is kept across sessions.
 - Dev: GitHub Actions runs `claude plugin validate .` and `claude plugin test .` on every push and pull request; the README shows its badge.
 
