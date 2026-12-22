@@ -21,6 +21,7 @@ A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as
 - `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand: change the map art with `scripts/map.ts`.
 - `scripts/map.ts` — pixel tools for the map art: decode a half to a pixel grid and back, find, move and mend decorations. `bun scripts/map.ts check | render <dir> [grid] | free <dir> | flowers`.
 - `scripts/screenshot.ts` — draws the village with sample subagents and saves `docs/images/village.png` and `neon.png` for the README (`bun scripts/screenshot.ts`, needs Playwright). Rerun it when a map changes.
+- `scripts/film.ts` — films both themes for the README, `docs/images/village.gif` and `neon.gif` (`bun scripts/film.ts`, needs ffmpeg too). Rerun it when a map changes.
 - `scripts/icon.ts` — draws `.claude-plugin/icon.png` (`bun scripts/icon.ts`).
 - `types/index.d.ts` — the `$.state` contract (`AgentRow`).
 - `.claude-plugin/` — `plugin.json` (the plugin) and `marketplace.json` (so it installs from this repo).

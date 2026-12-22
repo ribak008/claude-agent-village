@@ -1,6 +1,6 @@
 # 13 — GIF animado en el README
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** media
 - **Grupo:** Presentación
 
@@ -18,4 +18,4 @@ Tareas 06 y 14, para que el GIF muestre la celebración y a los agentes caminand
 - Se regenera con un comando documentado en el README.
 
 ## Registro
-_(vacío)_
+- 2026-12-22: `scripts/film.ts` filma una sesión inventada de 17 s en los dos temas, cuadro a cuadro y siempre igual. 0,9 MB el pueblo y 1,1 MB neon, en unos 15 s. El README muestra la imagen fija a quien prefiere menos movimiento.

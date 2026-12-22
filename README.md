@@ -4,7 +4,10 @@
 
 A Claude Code mod that shows your session's subagents as workers in an animated pixel-art village.
 
-![The village with subagents at work: reading in the library, editing in the workshop, searching in the mine, running commands at the forge, one waiting by the river and three finished at the camp](docs/images/village.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/village.png">
+  <img src="docs/images/village.gif" width="640" alt="The village with subagents at work: they walk between the library, the workshop, the mine and the forge, one waits in the river, and the camp celebrates those who finish">
+</picture>
 
 ## What you see
 
@@ -30,7 +33,10 @@ Above the map, a header counts the subagents in each state with a bar of how man
 
 The village has a second look: **neon**, a rainy cyberpunk city where every subagent is a little Claude pet with its own street gear.
 
-![The neon city with Claude pets at work: reading in the Data Vault, editing in the Fab Lab, searching in the Scan Pit, running commands in the Engine Room, one afloat in the Standby Pool and three plugged in at the Charge Bar](docs/images/neon.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/neon.png">
+  <img src="docs/images/neon.gif" width="480" alt="The neon city with Claude pets at work: they walk between the Data Vault, the Fab Lab, the Scan Pit and the Engine Room, one floats in the Standby Pool, and fireworks go off at the Charge Bar">
+</picture>
 
 ```
 /agents-monitor theme neon
@@ -89,7 +95,7 @@ claude plugin test .
 
 GitHub runs both on every push and pull request (`.github/workflows/test.yml`), with the latest Claude Code and no credentials.
 
-The screenshots above are drawn from sample subagents; `bun scripts/screenshot.ts` regenerates them (needs Playwright with Chromium).
+The animations above are filmed from a made-up session; `bun scripts/film.ts` films them again (needs ffmpeg, and Playwright with Chromium). `bun scripts/screenshot.ts` redraws the still versions, shown to those who prefer reduced motion.
 
 ## Credits
 

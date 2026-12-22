@@ -18,7 +18,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 10 | [Textos en español / bilingüe](docs/tasks/10-idioma.md) | Presentación | baja | pendiente |
 | 11 | [Tema ciberpunk](docs/tasks/11-tema-neon.md) | Pueblo | alta | hecha |
 | 12 | [Probar neon en la app](docs/tasks/12-probar-neon-app.md) | Uso diario | alta | pendiente |
-| 13 | [GIF animado en el README](docs/tasks/13-readme-gif.md) | Presentación | media | pendiente |
+| 13 | [GIF animado en el README](docs/tasks/13-readme-gif.md) | Presentación | media | hecha |
 | 14 | [Caminar entre lugares](docs/tasks/14-caminar.md) | Pueblo | alta | hecha |
 | 15 | [Un lugar para Bash](docs/tasks/15-lugar-bash.md) | Pueblo | media | hecha |
 | 16 | [Aviso de agente atascado](docs/tasks/16-agente-atascado.md) | Uso diario | media | pendiente |
@@ -29,7 +29,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 ## Orden sugerido
 
 1. **0.8.0, pulido:** 12 → ~~06~~ → ~~08~~.
-2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → ~~05~~ → 13.
+2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → ~~05~~ → ~~13~~.
 3. **Después, uso diario:** 16 → 10 → 17 → 18 → 19.
 
 ## Cómo trabajar una tarea
