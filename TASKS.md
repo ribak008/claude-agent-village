@@ -24,13 +24,13 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 16 | [Aviso de agente atascado](docs/tasks/16-agente-atascado.md) | Uso diario | media | hecha |
 | 17 | [Resumen de la sesión](docs/tasks/17-resumen-sesion.md) | Uso diario | baja | pendiente |
 | 18 | [Sonidos opcionales](docs/tasks/18-sonidos.md) | Uso diario | baja | pendiente |
-| 19 | [Un tercer tema](docs/tasks/19-tercer-tema.md) | Pueblo | baja | pendiente |
+| 19 | [Un tercer tema](docs/tasks/19-tercer-tema.md) | Pueblo | baja | hecha |
 
 ## Orden sugerido
 
 1. **0.8.0, pulido:** 12 → ~~06~~ → ~~08~~.
 2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → ~~05~~ → ~~13~~.
-3. **Después, uso diario:** ~~16~~ → ~~10~~ → 17 → 18 → 19.
+3. **Después, uso diario:** ~~16~~ → ~~10~~ → 17 → 18 → ~~19~~.
 
 ## Cómo trabajar una tarea
 

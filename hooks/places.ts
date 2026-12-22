@@ -26,10 +26,21 @@ const NEON: Places = {
   campfire: { icon: '🔋', color: '#ff8a3d' },
 }
 
+const REEF: Places = {
+  library: { icon: '📖', color: '#ffe27a' },
+  workshop: { icon: '🛠', color: '#ffcf3a' },
+  mine: { icon: '🗝', color: '#ffd86b' },
+  square: { icon: '🪸', color: '#ffb1cb' },
+  pond: { icon: '🫧', color: '#e2c2ff' },
+  forge: { icon: '🌋', color: '#ff9d5c' },
+  campfire: { icon: '🐚', color: '#ffd0ea' },
+}
+
 // `tall` is the height of each half of the map, north and south, for a width of 1.
 export const THEMES: Record<Theme, { tall: readonly [number, number]; places: Places }> = {
   village: { tall: [0.7, 0.7], places: VILLAGE },
   neon: { tall: [0.7, 1], places: NEON },
+  reef: { tall: [0.7, 1], places: REEF },
 }
 
 export const isTheme = (value: unknown): value is Theme =>

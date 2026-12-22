@@ -2,6 +2,12 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Un escenario común para los temas de mascotas
+Neon y Arrecife comparten `hooks/stage.ts`; cada tema solo dice cómo se ven las cosas. El pueblo sigue aparte: sus sprites, tamaños y mapa son otros. Un tema nuevo de mascotas es un objeto `Stage` con su paisaje.
+
+## 2026-12-22 — Arte a píxel desde código
+El arrecife tiene formas redondas e inclinadas que con rectángulos no salen. `hooks/canvas.ts` las pinta en una grilla y la convierte en un trazo por color, de los más usados a los menos, para que cada tramo pase por debajo de lo que viene después: queda en poco más de la mitad que dibujando cada píxel una vez.
+
 ## 2026-12-22 — Idioma por comando, inglés de partida
 Se elige con `/agents-monitor lang`, igual que el tema, y se recuerda. Parte en inglés, como el README, para no cambiarle el panel a quien ya lo usa. Reemplaza "textos solo en inglés". Los nombres de los temas (`village`, `neon`) son palabras del comando y no se traducen.
 

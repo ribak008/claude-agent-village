@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 
-import { city, hasLetters } from './city'
+import { city } from './city'
+import { hasLetters } from './letters'
+import { reef } from './reef'
 import { village } from './village'
 import { WORDS } from './words'
 import type { AgentRow, Lang } from '../types'
@@ -10,15 +12,15 @@ const row = (over: Partial<AgentRow>): AgentRow => ({
   id: 'a1', type: 'Explore', description: 'Dig', status: 'running', lastTool: 'Read', toolCount: 3, ...over,
 })
 
-test('the neon signs have a letter for every name, in every language', () => {
+test('the drawn signs have a letter for every name, in every language', () => {
   for (const lang of LANGS)
-    for (const { name } of Object.values(WORDS[lang].places.neon)) expect([name, hasLetters(name)]).toEqual([name, true])
+    for (const { name } of [WORDS[lang].places.neon, WORDS[lang].places.reef].flatMap(one => Object.values(one))) expect([name, hasLetters(name)]).toEqual([name, true])
 })
 
 test('the maps speak the language asked, whatever was asked before', () => {
   const rows = Array.from({ length: 9 }, (_, i) => row({ id: `a${i}` }))
   const text = (draw: typeof city, lang: Lang) => draw(rows, 0, lang)[0]
-  for (const draw of [village, city]) {
+  for (const draw of [village, city, reef]) {
     expect(text(draw, 'es').includes('+2 más aquí')).toBe(true)
     expect(text(draw, 'en').includes('+2 more here')).toBe(true)
     expect(text(draw, 'en')).toBe(draw(rows)[0])
@@ -77,7 +79,7 @@ test('the pane speaks Spanish when told, all of it, and remembers', async ($, on
   await say('')
   expect(toasts).toEqual(['✓ Explore terminó: X en 45s'])
 
-  for (const theme of ['village', 'neon'] as const) {
+  for (const theme of ['village', 'neon', 'reef'] as const) {
     expect(await say(`theme ${theme}`)).toBe(`Tema cambiado a ${theme}.`)
     const text = await seen()
     expect(text.includes(WORDS.es.places[theme].campfire.name)).toBe(true)
@@ -85,7 +87,7 @@ test('the pane speaks Spanish when told, all of it, and remembers', async ($, on
     // No English word of the pane is left.
     expect(/\b(working|waiting|done|failed|finished|tool|calls?|last|View|Clear|half|team|pet|quiet)\b/.exec(text)).toBe(null)
   }
-  expect(kept).toEqual([['lang', 'es'], ['theme', 'village'], ['theme', 'neon']])
+  expect(kept).toEqual([['lang', 'es'], ['theme', 'village'], ['theme', 'neon'], ['theme', 'reef']])
   expect(await say('lang en')).toBe('The pane now speaks English.')
 })
 

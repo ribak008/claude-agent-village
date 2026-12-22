@@ -24,7 +24,7 @@ export type AgentRow = {
 export type Calls = Record<string, { open: number; at: number }>
 
 /** How the pane looks, chosen with `/agents-monitor theme <name>`. */
-export type Theme = 'village' | 'neon'
+export type Theme = 'village' | 'neon' | 'reef'
 
 /** What the pane speaks, chosen with `/agents-monitor lang <name>`. */
 export type Lang = 'en' | 'es'

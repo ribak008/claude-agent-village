@@ -6,6 +6,7 @@ import { city, portrait } from './city'
 import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
 import { crest, families } from './family'
 import { count, listen } from './quiet'
+import { diver, reef } from './reef'
 import { village } from './village'
 import { follow } from './walk'
 import { WORDS, isLang } from './words'
@@ -21,6 +22,10 @@ const calls = atom({ plugin: 'agent-monitor', key: 'calls' } as const, {})
 // ends, so without this the next refresh would bring it back.
 const cleared = atom({ plugin: 'agent-monitor', key: 'cleared' } as const, [])
 const CLEARED_KEPT = 200
+// How each theme draws its map, and the agent of a card if it does.
+const MAPS: Record<Theme, typeof village> = { village, neon: city, reef }
+const FACES: Partial<Record<Theme, typeof portrait>> = { neon: portrait, reef: diver }
+
 // The look of the pane, and its language below. The atom redraws it; the store
 // keeps the choice for the next sessions.
 const theme = atom({ plugin: 'agent-monitor', key: 'theme' } as const, 'village')
@@ -169,7 +174,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'agents-monitor',
       description: about,
-      argumentHint: 'theme village|neon · lang en|es',
+      argumentHint: `theme ${Object.keys(THEMES).join('|')} · lang ${Object.keys(WORDS).join('|')}`,
     })
     void $.ui.open({ id: PANE, title })
     // Catches status changes no event reports, such as a killed agent.
@@ -252,7 +257,7 @@ export const register: Register = on => {
       const width = Math.min(640, Math.max(320, e.props.bodyColumns * 8))
       map = (
         <Box flexDirection="column">
-          {(look === 'neon' ? city : village)(rows, now, spoken).map((source, i) => (
+          {MAPS[look](rows, now, spoken).map((source, i) => (
             <Svg
               source={source}
               width={width}
@@ -270,10 +275,11 @@ export const register: Register = on => {
         return one ? <Svg {...crest(one, spoken)} /> : null
       }
       face = mark
-      if (look === 'neon') {
+      const pet = FACES[look]
+      if (pet) {
         face = row => (
           <Box flexDirection="row" alignItems="center" flexShrink={0}>
-            <Svg source={portrait(row, rows.indexOf(row))} width={42} height={39} alt={say.pet(say.moods[moodOf(row.status)])} />
+            <Svg source={pet(row, rows.indexOf(row))} width={42} height={39} alt={say.pet(say.moods[moodOf(row.status)])} />
             {mark(row)}
           </Box>
         )

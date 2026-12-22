@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { city } from './city'
 import { families } from './family'
+import { reef } from './reef'
 import { village } from './village'
 import type { AgentRow } from '../types'
 
@@ -38,7 +39,7 @@ test('a child keeps its mark when its parent is gone', () => {
   expect(families([child]).get(child)).toEqual({ leads: undefined, isIn: 0 })
 })
 
-for (const [name, draw] of [['village', village], ['city', city]] as const)
+for (const [name, draw] of [['village', village], ['city', city], ['reef', reef]] as const)
   test(`the ${name} marks only those with family`, () => {
     const count = (rows: AgentRow[], mark: string) => (draw(rows)[0].match(new RegExp(`href="#${mark}`, 'g')) ?? []).length
     const family = [row('a'), row('a1', 'a'), row('a2', 'a'), row('alone')]
@@ -58,7 +59,7 @@ test('cards carry the mark of the map, in words too', async ($, on) => {
       { id: 'a1', type: 'Explore', description: 'Help', status: 'running', kind: 'local_agent', parentId: 'a' },
     ] as never,
   }))
-  for (const theme of ['village', 'neon']) {
+  for (const theme of ['village', 'neon', 'reef']) {
     await $.command.run({ command: 'agents-monitor', args: `theme ${theme}` } as never)
     const ui = await $.ui.mount({
       plugin: 'agent-monitor',

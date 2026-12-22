@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { city } from './city'
 import type { Point } from './draw'
+import { reef } from './reef'
 import { village } from './village'
 import { WALK_MS, follow, walkOf, type Streets } from './walk'
 import type { AgentRow } from '../types'
@@ -69,7 +70,7 @@ test('a walk that is over is forgotten by the next one', () => {
 })
 
 test('the city draws a walker in the halves it crosses, and seats it at the end', () => {
-  const walkers = (one: AgentRow, now: number) => city([one], now).map(svg => (svg.match(/-walk"\/>/g) ?? []).length)
+  const walkers = (one: AgentRow, now: number) => city([one], now).map(svg => (svg.match(/-walk"\/><animateTransform/g) ?? []).length)
   const north = go(row({ lastTool: 'Read' }), { lastTool: 'Edit' }, START)
   const south = go(row({ lastTool: 'Read' }), { lastTool: 'Grep' }, START)
   expect(walkers(north, START + 100)).toEqual([1, 0])
@@ -93,7 +94,7 @@ test('the village draws a walker in the halves it crosses, and leaves it in its 
 test('the one already in a place speaks for it while another arrives', () => {
   const here = row({ id: 'a1', description: 'Settled', lastTool: 'Edit' })
   const coming = go(row({ id: 'a2', description: 'Coming', lastTool: 'Read' }), { lastTool: 'Write' }, START)
-  for (const draw of [city, village]) {
+  for (const draw of [city, reef, village]) {
     expect(draw([here, coming], START + 100)[0].includes('>Settled</text>')).toBe(true)
     expect(draw([here, coming], START + WALK_MS)[0].includes('>Coming</text>')).toBe(true)
   }
@@ -112,7 +113,7 @@ test('each half stays within the limit in bytes, with everyone walking and long 
         go(row({ id: `${k}-${i}`, description: '日本'.repeat(200), quietSince: 1, parentId: `${i}-${k % 7}`, ...kinds[(k + shift) % 7] }), { status: 'running', ...kind }, START),
       ),
     )
-    for (const draw of [city, village])
+    for (const draw of [city, reef, village])
       for (const now of [START + 10, START + WALK_MS])
         for (const svg of draw(all, now)) expect(new TextEncoder().encode(svg).length < 131072).toBe(true)
   }

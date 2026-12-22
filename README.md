@@ -33,7 +33,7 @@ Above the map, a header counts the subagents in each state with a bar of how man
 
 ## Themes
 
-The village has a second look: **neon**, a rainy cyberpunk city where every subagent is a little Claude pet with its own street gear.
+The village has two more looks. One is **neon**, a rainy cyberpunk city where every subagent is a little Claude pet with its own street gear.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/neon.png">
@@ -45,17 +45,28 @@ The village has a second look: **neon**, a rainy cyberpunk city where every suba
 /agents-monitor theme village
 ```
 
+The third look is **reef**: the same places under the sea, from the sunny surface down to the vents. The pets wear diving gear and swim from place to place, and those who wait float in a bubble.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/reef.png">
+  <img src="docs/images/reef.gif" width="480" alt="The reef with Claude pets in diving gear: they swim between the Shipwreck, the Shipyard, the Treasure Dig and the Vents, one floats in a bubble at the Jelly Lounge, and the Pearl Grotto celebrates those who finish">
+</picture>
+
+```
+/agents-monitor theme reef
+```
+
 The choice is kept for your next sessions. `/agents-monitor theme` alone says which one is on.
 
-| Village | Neon |
-| --- | --- |
-| Library | Data Vault |
-| Workshop | Fab Lab |
-| Mine | Scan Pit |
-| Forge | Engine Room |
-| Crossroads | Crossing |
-| River | Standby Pool |
-| Camp | Charge Bar |
+| Village | Neon | Reef |
+| --- | --- | --- |
+| Library | Data Vault | Shipwreck |
+| Workshop | Fab Lab | Shipyard |
+| Mine | Scan Pit | Treasure Dig |
+| Forge | Engine Room | Vents |
+| Crossroads | Crossing | Plaza |
+| River | Standby Pool | Jelly Lounge |
+| Camp | Charge Bar | Pearl Grotto |
 
 ## Languages
 
@@ -108,13 +119,13 @@ claude plugin test .
 
 GitHub runs both on every push and pull request (`.github/workflows/test.yml`), with the latest Claude Code and no credentials.
 
-The animations above are filmed from a made-up session; `bun scripts/film.ts` films them again (needs ffmpeg, and Playwright with Chromium). `bun scripts/screenshot.ts` redraws the still versions, shown to those who prefer reduced motion.
+The animations above are filmed from a made-up session; `bun scripts/film.ts` films them again, or only the themes you name (needs ffmpeg, and Playwright with Chromium). `bun scripts/screenshot.ts` redraws the still versions, shown to those who prefer reduced motion.
 
 ## Credits
 
 Pixel art from [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by pixel-boy, released under CC0. It is stored as vector paths in `hooks/assets.ts`.
 
-The neon city is drawn in code, in `hooks/city.ts`. Its pets are a homage to the Claude Code mascot, which belongs to Anthropic; this is an unofficial project.
+The neon city and the reef are drawn in code, in `hooks/city.ts` and `hooks/reef-art.ts`. Their pets are a homage to the Claude Code mascot, which belongs to Anthropic; this is an unofficial project.
 
 ## License
 

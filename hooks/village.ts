@@ -1,6 +1,6 @@
 import type { AgentRow, Lang } from '../types'
 import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
-import { BEHIND, FONT, HOP, STEP, after, blink, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip, type Point } from './draw'
+import { BEHIND, CROWDED, FONT, HOP, STEP, after, blink, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip, type Point } from './draw'
 import { MARK_LIFT, defineMarks, families, marks } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
 import { QUIET_TAG, quietTag } from './quiet'
@@ -204,8 +204,6 @@ const confetti = () =>
 
 // The map is two drawings, north and south: one would exceed the size a
 // single Svg element may have.
-const CROWDED = 122_880
-
 // `now` tells who has just ended.
 export function village(rows: readonly AgentRow[], now = 0, lang: Lang = 'en'): [string, string] {
   const walking = walks(rows, now, STREETS)

@@ -1,10 +1,12 @@
 import type { AgentRow, Lang } from '../types'
-import { BEHIND, FONT, HOP, STEP, after, blink, burst, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip } from './draw'
-import { MARK_LIFT, defineMarks, families, marks, type Kin } from './family'
-import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
-import { QUIET_TAG, quietTag } from './quiet'
+import { HOP, blink, burst, cycle, rect, rise, tooltip } from './draw'
+import { lettering } from './letters'
+import { part, portraitOf } from './pets'
+import { dice, range, trace, type Block } from './pixels'
+import { MOODS, THEMES, moodOf, type Zone } from './places'
+import { play, type Half, type Town } from './stage'
+import type { Streets } from './walk'
 import { WORDS } from './words'
-import { isCrossing, walkway, walks, type Streets, type Walk } from './walk'
 
 // The "neon" theme: the same six places as a rainy cyberpunk city, with every
 // agent a little Claude pet. All of it is drawn here in code, no assets.
@@ -59,7 +61,6 @@ const SIGNS: readonly (readonly [number, number, Zone])[] = [
 
 // --- Drawing the city once, when the module loads ---
 
-type Half = 0 | 1
 const scenery: [string, string] = ['', '']
 
 // Adds a piece to each half it touches; the half's viewBox trims the rest.
@@ -74,9 +75,6 @@ const box = (x: number, y: number, w: number, h: number, fill: string, opacity =
     h,
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${opacity < 1 ? ` opacity="${opacity}"` : ''}${inner ? `>${inner}</rect>` : '/>'}`,
   )
-
-type Block = readonly [x: number, y: number, w: number, h: number]
-const trace = (blocks: readonly Block[]) => blocks.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`).join('')
 
 // Many blocks of one color as a single path, far smaller than a rect each.
 function blocks(all: readonly Block[], fill: string, opacity = 1) {
@@ -105,18 +103,6 @@ function screen(x: number, y: number, w: number, h: number, fill: string, line: 
 }
 
 const flicker = (offset: number) => cycle('opacity', offset % 2 ? '1;1;.3;1;.5;1' : '1;.4;1;1;1;.6', 2.4 + (offset % 3) * 0.4)
-
-// The same numbers every time, so the city does not change between redraws.
-function dice(seed: number) {
-  return () => {
-    seed = (seed * 16807) % 2147483647
-
-    return seed / 2147483647
-  }
-}
-
-const range = (from: number, to: number, step: number) =>
-  Array.from({ length: Math.max(0, Math.ceil((to - from) / step)) }, (_, i) => from + i * step)
 
 function building(x: number, y: number, w: number, h: number, wall: string, trim: string) {
   box(x + 3, y + h, w, 3, '#05030c', 0.6)
@@ -344,48 +330,6 @@ function engineRoom(roll: () => number) {
   }
 }
 
-// Five by five letters: a pane loads no web font, so the signs carry their own.
-const LETTERS: Record<string, string> = {
-  A: '01110 10001 11111 10001 10001',
-  B: '11110 10001 11110 10001 11110',
-  C: '01111 10000 10000 10000 01111',
-  D: '11110 10001 10001 10001 11110',
-  E: '11111 10000 11110 10000 11111',
-  F: '11111 10000 11110 10000 10000',
-  G: '01111 10000 10011 10001 01111',
-  H: '10001 10001 11111 10001 10001',
-  I: '111 010 010 010 111',
-  J: '00111 00010 00010 10010 01100',
-  L: '10000 10000 10000 10000 11111',
-  M: '10001 11011 10101 10001 10001',
-  N: '10001 11001 10101 10011 10001',
-  O: '01110 10001 10001 10001 01110',
-  P: '11110 10001 11110 10000 10000',
-  R: '11110 10001 11110 10010 10001',
-  S: '01111 10000 01110 00001 11110',
-  T: '11111 00100 00100 00100 00100',
-  U: '10001 10001 10001 10001 01110',
-  V: '10001 10001 10001 01010 00100',
-  Y: '10001 01010 00100 00100 00100',
-  ' ': '00',
-}
-
-export const hasLetters = (text: string) => [...text.toUpperCase()].every(letter => letter in LETTERS)
-
-function lettering(text: string) {
-  const dots: Block[] = []
-  let x = 0
-  for (const letter of text.toUpperCase()) {
-    const lines = (LETTERS[letter] ?? LETTERS[' ']!).split(' ')
-    // A blank has no line to split; it only takes room.
-    const lit = letter === ' ' ? [] : lines
-    lit.forEach((line, y) => [...line].forEach((dot, i) => dot === '1' && dots.push([x + i, y, 1, 1])))
-    x += (letter === ' ' ? 2 : lines[0]!.length) + 1
-  }
-
-  return { width: x - 1, path: trace(dots) }
-}
-
 // A neon sign; its count is drawn later, as agents come and go. Tells where
 // the sign ends.
 function board(x: number, y: number, zone: Zone, offset: number, lang: Lang) {
@@ -416,7 +360,6 @@ trimmings(roll)
 engineRoom(roll)
 
 // The city with its signs in one language, built the first time it is asked.
-type Town = { scenery: readonly [string, string]; ends: ReadonlyMap<Zone, number> }
 const bare = [...scenery] as const
 const towns = new Map<Lang, Town>()
 
@@ -505,23 +448,12 @@ const GEAR = ['visor', 'phones', 'helmet', 'mohawk', 'antenna', 'cap'] as const
 const GEAR_COLORS = [CYAN, PINK, YELLOW, GREEN, ORANGE, VIOLET]
 // Every gear in every color before two pets look the same.
 const LOOKS = GEAR.length * GEAR_COLORS.length
-const EYES: Record<Mood, readonly Block[]> = {
-  running: [[4, 2, 1, 2], [9, 2, 1, 2]],
-  waiting: [[3, 3, 2, 1], [9, 3, 2, 1]],
-  done: [[3, 3, 1, 1], [4, 2, 1, 1], [5, 3, 1, 1], [8, 3, 1, 1], [9, 2, 1, 1], [10, 3, 1, 1]],
-  failed: [3, 8].flatMap(x => [[x, 2, 1, 1], [x + 2, 2, 1, 1], [x + 1, 3, 1, 1], [x, 4, 1, 1], [x + 2, 4, 1, 1]] as const),
-}
-
-// 14 wide and 9 tall, feet at the bottom; gear rises above its zero line.
-function pet(look: number, mood: Mood, isWalking = false) {
-  const [skin, shade] = mood === 'failed' ? ['#a0525a', '#7a3a46'] : ['#d97757', '#b85c3f']
-  const part = (fill: string, ...all: Block[]) => `<path fill="${fill}" d="${trace(all)}"/>`
-  const gear = GEAR[look % GEAR.length]!
+function wear(look: number, isOnDuty: boolean) {
   const color = GEAR_COLORS[(look + Math.floor(look / GEAR.length)) % GEAR_COLORS.length]!
-  const wear = {
+  const gear = {
     // Off duty, the visor is pushed up so the eyes show.
     visor: () => {
-      const y = mood === 'running' ? 2 : -1
+      const y = isOnDuty ? 2 : -1
 
       return part('#0a2a3a', [2, y, 10, 2]) + part(color, [3, y, 8, 1]) + part('#ffffff', [9, y, 2, 1])
     },
@@ -530,30 +462,10 @@ function pet(look: number, mood: Mood, isWalking = false) {
     mohawk: () => part(color, [4, -1, 6, 1], [5, -2, 1, 1], [7, -2, 1, 1], [9, -2, 1, 1]),
     antenna: () => part('#8f8ab8', [9, -3, 1, 3]) + part(color, [9, -4, 1, 1]),
     cap: () => part(color, [3, -2, 7, 1], [2, -1, 9, 1]) + part('#4a3a90', [2, 0, 12, 1]),
-  }[gear]
+  }[GEAR[look % GEAR.length]!]
 
-  return (
-    part(skin, [2, 0, 10, 6], [0, 3, 2, 2], [12, 3, 2, 2]) +
-    part(shade, [2, 6, 10, 1], ...[3, 5, 8, 10].map((x): Block => [x, 7, 1, isWalking ? 1 : 2])) +
-    // On the way, two feet are down and two are up, by turns.
-    (isWalking ? stride(shade, [3, 8], '1;0') + stride(shade, [5, 10], '0;1') : '') +
-    part('#160b12', ...EYES[mood]) +
-    wear()
-  )
+  return gear()
 }
-
-const stride = (fill: string, feet: readonly number[], turns: string) =>
-  `<path fill="${fill}" d="${trace(feet.map(x => [x, 8, 1, 1] as const))}">${cycle('opacity', turns, 0.3)}</path>`
-
-const petId = (index: number, mood: Mood) => `p${index % LOOKS}-${mood}`
-
-// The pet on its own, for the agent's card.
-export const portrait = (row: AgentRow, index: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="42" height="39" viewBox="0 -4 14 13" shape-rendering="crispEdges">${pet(Math.max(index, 0) % LOOKS, moodOf(row.status))}</svg>`
-
-// Above whatever a pet wears.
-const crested = (kin: Kin | undefined, x: number, y: number, used: Set<string>) =>
-  marks(kin, [x + 2, y - 8], [x + 13, y - 6], used)
 
 function resident(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, signs: string, lang: Lang) {
   const mood = moodOf(row.status)
@@ -569,139 +481,35 @@ function resident(x: number, y: number, row: AgentRow, id: string, isFresh: bool
       : isFresh && mood === 'done'
         ? HOP
         : ''
-  const body = `<g><use href="#${id}" x="${x}" y="${y}"/>${bob}</g>${isFresh && mood === 'failed' ? shortCircuit(x, y) : ''}`
+  const drawn = `<g><use href="#${id}" x="${x}" y="${y}"/>${bob}</g>${isFresh && mood === 'failed' ? shortCircuit(x, y) : ''}`
 
   // The float hides the legs.
-  return `<g>${tooltip(row, 'neon', lang)}${mood === 'waiting' ? body + floor : floor + body}${signs}</g>`
+  return `<g>${tooltip(row, 'neon', lang)}${mood === 'waiting' ? drawn + floor : floor + drawn}${signs}</g>`
 }
 
-function walker(walk: Walk, row: AgentRow, id: string, signs: string) {
-  return (
-    walkway(walk, 7, 0) +
-    `<set attributeName="display" to="none" begin="${walk.seconds}s" fill="freeze"/>` +
-    `${rect(1, 9, 12, 1, MOODS[moodOf(row.status)].hex)}<g><use href="#${id}"/>` +
-    '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur=".3s" calcMode="discrete" repeatCount="indefinite"/></g>' +
-    `${signs}</g>`
-  )
-}
+const WARDROBE = { looks: LOOKS, wear }
 
-const clamp = (center: number, width: number) =>
-  Math.min(Math.max(center, width / 2 + 1), WIDTH - 1 - width / 2) - width / 2
+export const portrait = portraitOf(WARDROBE)
 
-function bubble(x: number, y: number, row: AgentRow) {
-  const text = thought(row)
-  const { hex } = MOODS[moodOf(row.status)]
-  const short = text.length > 24 ? `${text.slice(0, 23)}…` : text
-  const width = Math.max(9, short.length * 3.4 + 5)
-  const left = clamp(x, width)
-
-  return (
-    rect(left, y, width, 8, hex) +
-    rect(left + 0.5, y + 0.5, width - 1, 7, NIGHT) +
-    rect(x - 1, y + 8, 2, 1, hex) +
-    `<text x="${left + width / 2}" y="${y + 6}" text-anchor="middle" font-size="5.5" ${FONT} fill="${hex}">${escape(short)}</text>`
-  )
-}
-
-function caption(x: number, y: number, text: string, stripe: string) {
-  const short = text.length > 18 ? `${text.slice(0, 17)}…` : text
-  const width = short.length * 4.3 + 11
-  const left = clamp(x, width)
-
-  return (
-    rect(left, y, width, 10, '#1a1436') +
-    rect(left, y, 2, 10, stripe) +
-    `<text x="${left + width / 2 + 1}" y="${y + 7.5}" text-anchor="middle" font-size="7" ${FONT} fill="#f1efff">${escape(short)}</text>`
-  )
-}
-
-function badge(end: number, y: number, zone: Zone, count: number) {
-  if (!count) return ''
-  const x = end - 3
-  const text = count > 9 ? '9+' : `${count}`
-  const width = text.length * 4 + 4
-
-  return (
-    rect(x, y - 4, width, 8, PLACES[zone].color) +
-    `<text x="${x + width / 2}" y="${y + 2.2}" text-anchor="middle" font-size="6" font-weight="bold" ${FONT} fill="${NIGHT}">${text}</text>`
-  )
-}
-
-// Two drawings, north and south, as the village: a single Svg element has a
-// size limit.
-// `now` tells who has just ended.
-export function city(rows: readonly AgentRow[], now = 0, lang: Lang = 'en'): [string, string] {
-  const walking = walks(rows, now, STREETS)
-
-  return [half(rows, 0, now, walking, lang), half(rows, 1, now, walking, lang)]
-}
-
-function half(rows: readonly AgentRow[], part: Half, now: number, walking: ReadonlyMap<AgentRow, Walk>, lang: Lang) {
-  const town = townIn(lang)
-  const top = TOPS[part]
-  const height = HEIGHTS[part]
-  const isHere = (y: number) => y >= top && y < top + height
-  let actors = ''
-  let effects = ''
-  let badges = ''
-  const pets = new Map<string, string>()
-  const kin = families(rows)
-  const used = new Set<string>()
-  // Over everyone, so that a crowd does not hide them.
-  let tags = ''
-
-  for (const [, y, zone] of SIGNS) if (isHere(y)) badges += badge(town.ends.get(zone)!, y, zone, crowd(rows, zone, lang).here.length)
-
-  for (const zone of Object.keys(SPOTS) as Zone[]) {
-    const [x, y] = SPOTS[zone]
-    const { here, front, back, last, isBusy, text } = crowd(rows, zone, lang)
-    if (!last || !isHere(y)) continue
-    if (isBusy) effects += BUSY[zone]?.() ?? ''
-    if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now) && !walking.has(row))) effects += fireworks()
-
-    for (const [row, seat] of seats(front, back, [x, y])) {
-      const index = rows.indexOf(row)
-      const mood = moodOf(row.status)
-      const id = petId(index, mood)
-      const walk = walking.get(row)
-      pets.set(id, pet(index % LOOKS, mood))
-      const marked = crested(kin.get(row), seat[0] - 7, seat[1], used)
-      const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now), marked, lang)
-      actors += walk ? after(walk.seconds, body) : body
-      if (!walk && row.quietSince !== undefined) tags += quietTag(seat[0] + 4, seat[1] + 2)
-    }
-    // The newest one here speaks for the place, clear of the gear on every
-    // head. If all are still on their way, the last one speaks when it arrives.
-    const speaker = speakerOf(front, walking) ?? last
-    const walk = walking.get(speaker)
-    const lift = (back.length ? back : front).some(row => kin.has(row)) ? MARK_LIFT : 0
-    const speech =
-      bubble(x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP, y - 14 - lift - (back.length ? BEHIND : 0), speaker) +
-      caption(x, y + 13, speaker === last ? text : speaker.description, MOODS[moodOf(speaker.status)].hex)
-    actors += walk ? after(walk.seconds, speech) : speech
-  }
-
-  // A walk from one half to the other is drawn in both, each showing its part.
-  for (const [row, walk] of walking) {
-    if (!isCrossing(walk, top - 10, top + height + 4)) continue
-    const index = rows.indexOf(row)
-    const mood = moodOf(row.status)
-    const id = `${petId(index, mood)}-walk`
-    pets.set(id, pet(index % LOOKS, mood, true))
-    actors += walker(walk, row, id, crested(kin.get(row), 0, 0, used))
-  }
-
-  const defs =
-    defineMarks(used) +
-    (tags && QUIET_TAG) +
-    [...pets].map(([id, body]) => `<g id="${id}">${body}</g>`).join('') + `<path id="rain" fill="#9fb4ff" d="${SHEET_PATH}"/>`
-  const traffic =
+export const city = play({
+  ...WARDROBE,
+  theme: 'neon',
+  width: WIDTH,
+  cut: HALF,
+  end: CITY_END,
+  streets: STREETS,
+  signs: SIGNS,
+  town: townIn,
+  resident,
+  wake: '',
+  paper: { fill: NIGHT },
+  slate: { fill: '#1a1436', ink: '#f1efff' },
+  busy: BUSY,
+  party: fireworks,
+  defs: `<path id="rain" fill="#9fb4ff" d="${SHEET_PATH}"/>`,
+  under: part =>
     part === 0
       ? flyer(9, PINK, false, 7) + flyer(17, CYAN, true, 9) + car(140, '#c22a86', true, 6) + car(155, '#5b3fd6', false, 7)
-      : ''
-
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="${(640 * height) / WIDTH}" viewBox="0 ${top} ${WIDTH} ${height}" shape-rendering="crispEdges">` +
-    `<defs>${defs}</defs>${town.scenery[part]}${traffic}${effects}${badges}${actors}${tags}${rain(part)}</svg>`
-  )
-}
+      : '',
+  over: rain,
+})

@@ -10,6 +10,10 @@ export type Point = readonly [x: number, y: number]
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 export const escape = (text: string) => text.replace(/[&<>"]/g, c => ENTITIES[c]!)
 
+// One Svg element holds 131072 bytes; past this many a drawing sheds what is
+// only for show.
+export const CROWDED = 122_880
+
 export const FONT = 'font-family="monospace"'
 
 export const rect = (x: number, y: number, w: number, h: number, fill: string, inner = '') =>

@@ -1,5 +1,6 @@
 // Renders each theme's map with sample subagents in every place and state, and
-// saves the README's screenshots: docs/images/village.png and neon.png.
+// saves the README's screenshots: docs/images/village.png, neon.png and
+// reef.png.
 //
 // Run with bun from the repo root: bun scripts/screenshot.ts
 // It needs Playwright with Chromium (preinstalled in Claude Code cloud
@@ -10,6 +11,7 @@ import { join } from 'path'
 import { chromium } from 'playwright'
 
 import { city } from '../hooks/city'
+import { reef } from '../hooks/reef'
 import { village } from '../hooks/village'
 import type { AgentRow } from '../types'
 
@@ -46,7 +48,7 @@ for (const [child, parent] of [[3, 5], [6, 5], [2, 5], [10, 7]] as const) rows[c
 
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch()
-for (const [name, draw, ground] of [['village', village, '#adbc3a'], ['neon', city, '#0e0a20']] as const) {
+for (const [name, draw, ground] of [['village', village, '#adbc3a'], ['neon', city, '#0e0a20'], ['reef', reef, '#0a3c66']] as const) {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: 900 }, deviceScaleFactor: 2 })
   await page.setContent(`<!doctype html><html><body style="margin:0;background:${ground}">
 <div style="display:flex;flex-direction:column;width:${WIDTH}px">${draw(rows).join('')}</div></body></html>`)

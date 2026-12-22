@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { city } from './city'
 import { QUIET_MS, listen } from './quiet'
+import { reef } from './reef'
 import { village } from './village'
 import type { AgentRow } from '../types'
 
@@ -36,7 +37,7 @@ test('nothing changes in a row that was and stays as it is', () => {
 })
 
 test('both maps tag each quiet agent, even one that does not speak', () => {
-  for (const draw of [village, city]) {
+  for (const draw of [village, city, reef]) {
     const tags = (rows: AgentRow[]) => (draw(rows)[0].match(/href="#quiet"/g) ?? []).length
     expect(tags([row({ quietSince: 1000 }), row({ id: 'a2' })])).toBe(1)
     expect(draw([row({ quietSince: 1000 })])[0].includes('>?</text>')).toBe(true)

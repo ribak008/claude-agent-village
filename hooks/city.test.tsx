@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { city, portrait } from './city'
+import { diver, reef } from './reef'
 import type { AgentRow } from '../types'
 
 const row = (over: Partial<AgentRow>): AgentRow => ({
@@ -18,37 +19,63 @@ const PANE = {
   requestId: 'agent-monitor',
   surface: 'desktop',
   props: {
-    title: 'Subagents', isFocused: false, bodyColumns: 60, placement: 'dock',
-    scroll: { offset: 0, bodyRows: 20 }, view: {},
+    title: 'Subagents',
+    isFocused: false,
+    bodyColumns: 60,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 20 },
+    view: {},
   },
 } as const
 
-test('each half of the city stays within the limit with every place full', () => {
-  const kinds = [
-    ...['Read', 'Edit', 'Grep', 'Bash', 'Skill'].map(lastTool => ({ lastTool })),
-    ...['waiting', 'completed'].map(status => ({ status })),
-  ]
-  const full = kinds.flatMap((kind, k) => [0, 1, 2, 3, 4, 5, 6].map(i => row({ id: `${k}-${i}`, ...kind })))
-  for (const svg of city(full)) expect(svg.length < 131072).toBe(true)
-  expect((city(full).join('').match(/<title>/g) ?? []).length).toBe(49)
-})
+for (const [name, draw] of [
+  ['city', city],
+  ['reef', reef],
+] as const)
+  test(`each half of the ${name} stays within the limit with every place full`, () => {
+    const kinds = [
+      ...['Read', 'Edit', 'Grep', 'Bash', 'Skill'].map(lastTool => ({ lastTool })),
+      ...['waiting', 'completed'].map(status => ({ status })),
+    ]
+    const full = kinds.flatMap((kind, k) => [0, 1, 2, 3, 4, 5, 6].map(i => row({ id: `${k}-${i}`, ...kind })))
+    for (const svg of draw(full)) expect(svg.length < 131072).toBe(true)
+    expect(
+      (
+        draw(full)
+          .join('')
+          .match(/<title>/g) ?? []
+      ).length,
+    ).toBe(49)
+  })
 
-test('the city is pure vector and escapes what agents say', () => {
-  const svg = city([row({ description: '<a>&"', lastTool: '<b>' })]).join('')
-  expect(/<image|data:|<a>|<b>/.test(svg)).toBe(false)
-  expect(svg.includes('&lt;a&gt;&amp;')).toBe(true)
-})
+for (const [name, draw] of [
+  ['city', city],
+  ['reef', reef],
+] as const)
+  test(`the ${name} is pure vector and escapes what agents say`, () => {
+    const svg = draw([row({ description: '<a>&"', lastTool: '<b>' })]).join('')
+    expect(/<image|data:|<a>|<b>/.test(svg)).toBe(false)
+    expect(svg.includes('&lt;a&gt;&amp;')).toBe(true)
+  })
 
-test('the city looks the same on every redraw', () => {
-  expect(city([row({})])).toEqual(city([row({})]))
-})
+for (const [name, draw] of [
+  ['city', city],
+  ['reef', reef],
+] as const)
+  test(`the ${name} looks the same on every redraw`, () => {
+    expect(draw([row({})])).toEqual(draw([row({})]))
+  })
 
-test('pets differ from each other, and by state', () => {
-  const looks = Array.from({ length: 36 }, (_, i) => portrait(row({}), i))
-  expect(new Set(looks).size).toBe(36)
-  const moods = ['running', 'waiting', 'completed', 'failed'].map(status => portrait(row({ status }), 0))
-  expect(new Set(moods).size).toBe(4)
-})
+for (const [name, portrait_] of [
+  ['pets', portrait],
+  ['divers', diver],
+] as const)
+  test(`${name} differ from each other, and by state`, () => {
+    const looks = Array.from({ length: 36 }, (_, i) => portrait_(row({}), i))
+    expect(new Set(looks).size).toBe(36)
+    const moods = ['running', 'waiting', 'completed', 'failed'].map(status => portrait_(row({ status }), 0))
+    expect(new Set(moods).size).toBe(4)
+  })
 
 test('the theme command changes the pane, and the choice is kept', async ($, on) => {
   mock.clock(on)
@@ -82,8 +109,8 @@ test('the theme command changes the pane, and the choice is kept', async ($, on)
     expect(Math.abs(Number(props.height) / Number(props.width) - h! / w!) < 0.01).toBe(true)
   }
   await ui.unmount()
-  expect(await say('theme pirate')).toBe('No theme called "pirate". Available: village, neon.')
-  expect(await say('theme')).toBe('Theme: neon. Available: village, neon.')
+  expect(await say('theme pirate')).toBe('No theme called "pirate". Available: village, neon, reef.')
+  expect(await say('theme')).toBe('Theme: neon. Available: village, neon, reef.')
   expect(await say('theme village')).toBe('Theme set to village.')
   expect(await look()).toEqual(['🧭 Crossroads', 2])
 })

@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { city } from './city'
+import { reef } from './reef'
 import { village } from './village'
 import type { AgentRow } from '../types'
 
@@ -20,6 +21,7 @@ const HOP = 'values="0 0;0 -4;0 0"'
 for (const [name, draw, party, fumes] of [
   ['village', village, '#b565d9', '#2b2b2b'],
   ['city', city, '<animate attributeName="x" values="154', 'values="1;0;0;0"'],
+  ['reef', reef, '<animate attributeName="x" values="154', '#2c1d4d'],
 ] as const) {
   const south = (over: Partial<AgentRow>, now: number) => draw([row(over)], now)[1]
 

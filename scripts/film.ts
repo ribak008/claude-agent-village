@@ -1,5 +1,5 @@
 // Films each theme's map while sample subagents go about their work, and saves
-// the README's animations: docs/images/village.gif and neon.gif.
+// the README's animations: docs/images/village.gif, neon.gif and reef.gif.
 //
 // Run with bun from the repo root: bun scripts/film.ts
 // It needs ffmpeg, and Playwright with Chromium (see scripts/screenshot.ts).
@@ -13,6 +13,7 @@ import { join } from 'path'
 import { chromium, type Browser } from 'playwright'
 
 import { city } from '../hooks/city'
+import { reef } from '../hooks/reef'
 import { village } from '../hooks/village'
 import { follow } from '../hooks/walk'
 import type { AgentRow } from '../types'
@@ -53,7 +54,9 @@ const apply = (rows: readonly AgentRow[], [at, id, change]: Event): AgentRow[] =
     return [...rows, { id, type: '', description: '', status: 'running', toolCount: 1, startedAt: now - 1, ...change }]
   const isOver = change.status === 'completed' || change.status === 'failed'
 
-  return rows.map(row => (row.id === id ? follow(row, { ...row, ...change, ...(isOver ? { endedAt: now } : {}) }, now) : row))
+  return rows.map(row =>
+    row.id === id ? follow(row, { ...row, ...change, ...(isOver ? { endedAt: now } : {}) }, now) : row,
+  )
 }
 
 // The map as it is drawn at each redraw, by time.
@@ -63,7 +66,10 @@ function drawings(draw: typeof village) {
 
   return [...times]
     .sort((a, b) => a - b)
-    .map(at => ({ at, svg: draw(STORY.filter(([when]) => when <= at).reduce(apply, [] as AgentRow[]), EPOCH + at).join('') }))
+    .map(at => ({
+      at,
+      svg: draw(STORY.filter(([when]) => when <= at).reduce(apply, [] as AgentRow[]), EPOCH + at).join(''),
+    }))
 }
 
 // `width` is a whole number of times the map's own, so the pixels stay even.
@@ -76,7 +82,8 @@ async function film(browser: Browser, name: string, draw: typeof village, width:
   for (let i = 0; i * FRAME_MS < LENGTH_MS; i++) {
     const now = i * FRAME_MS
     const current = all.findLast(({ at }) => at <= now)!
-    if (current !== shown) await page.evaluate(svg => void (document.querySelector('main')!.innerHTML = svg), current.svg)
+    if (current !== shown)
+      await page.evaluate(svg => void (document.querySelector('main')!.innerHTML = svg), current.svg)
     shown = current
     await page.evaluate(
       seconds =>
@@ -92,8 +99,19 @@ async function film(browser: Browser, name: string, draw: typeof village, width:
 
   const path = join(OUT, `${name}.gif`)
   const made = Bun.spawnSync([
-    'ffmpeg', '-v', 'error', '-y', '-framerate', `${1000 / FRAME_MS}`, '-i', join(dir, '%04d.png'),
-    '-vf', 'split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle', '-loop', '0', path,
+    'ffmpeg',
+    '-v',
+    'error',
+    '-y',
+    '-framerate',
+    `${1000 / FRAME_MS}`,
+    '-i',
+    join(dir, '%04d.png'),
+    '-vf',
+    'split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',
+    '-loop',
+    '0',
+    path,
   ])
   rmSync(dir, { recursive: true })
   if (!made.success) throw new Error(`ffmpeg failed: ${made.stderr}`)
@@ -101,5 +119,16 @@ async function film(browser: Browser, name: string, draw: typeof village, width:
 }
 
 const browser = await chromium.launch()
-await Promise.all([film(browser, 'village', village, 640, 896), film(browser, 'neon', city, 480, 816)])
+// Only the themes named after the script's name, or all of them.
+const asked = process.argv.slice(2)
+const films = [
+  ['village', village, 640, 896],
+  ['neon', city, 480, 816],
+  ['reef', reef, 480, 816],
+] as const
+await Promise.all(
+  films
+    .filter(([name]) => !asked.length || asked.includes(name))
+    .map(([name, draw, width, height]) => film(browser, name, draw, width, height)),
+)
 await browser.close()

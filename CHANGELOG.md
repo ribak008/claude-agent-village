@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Themes: `/agents-monitor theme reef` takes the village under the sea. The Claude pets wear diving gear, swim along the current and wait in bubbles.
+
 ## 0.11.0 — 2026-12-22
 
 - Languages: `/agents-monitor lang es` puts the pane, the maps with their signs, and the toasts in Spanish; `lang en` goes back. The choice is kept across sessions.

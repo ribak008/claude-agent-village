@@ -1,9 +1,9 @@
 import type { Lang, Theme, Zone } from '../types'
 import type { Mood } from './places'
 
-// Every word the pane, the maps and the toasts say, by language. The neon
-// signs are drawn letter by letter: a new name there may need a new letter in
-// `LETTERS` (`city.ts`); a test tells.
+// Every word the pane, the maps and the toasts say, by language. The signs
+// of `neon` and `reef` are drawn letter by letter: a new name there may need a
+// new letter in `letters.ts`; a test tells.
 
 type Place = { name: string; doing: string }
 type Half = 'north' | 'south'
@@ -57,13 +57,23 @@ const EN: Words = {
       forge: { name: 'Engine Room', doing: 'running commands' },
       campfire: { name: 'Charge Bar', doing: 'resting' },
     },
+    reef: {
+      library: { name: 'Shipwreck', doing: 'reading' },
+      workshop: { name: 'Shipyard', doing: 'building' },
+      mine: { name: 'Treasure Dig', doing: 'searching' },
+      square: { name: 'Plaza', doing: 'working' },
+      pond: { name: 'Jelly Lounge', doing: 'waiting' },
+      forge: { name: 'Vents', doing: 'running commands' },
+      campfire: { name: 'Pearl Grotto', doing: 'resting' },
+    },
   },
-  clear: { village: 'Clear camp', neon: 'Clear Charge Bar' },
+  clear: { village: 'Clear camp', neon: 'Clear Charge Bar', reef: 'Clear Pearl Grotto' },
   view: 'View',
   none: 'No subagents yet.',
   calm: {
     village: 'The village is quiet. Ask Claude to launch some subagents to watch it fill up.',
     neon: 'The city is quiet. Ask Claude to launch some subagents to watch it fill up.',
+    reef: 'The reef is quiet. Ask Claude to launch some subagents to watch it fill up.',
   },
   progress: 'Subagents finished',
   finishedOf: (finished, all) => `${finished} of ${all} finished`,
@@ -73,7 +83,7 @@ const EN: Words = {
   more: count => `+${count} more here`,
   at: (mood, place) => `${mood} at the ${place.toLowerCase()}`,
   map: (theme, half, count) =>
-    `${half === 'north' ? 'North' : 'South'} half of the ${theme === 'neon' ? 'city' : 'village'} of ${count} subagents`,
+    `${half === 'north' ? 'North' : 'South'} half of the ${{ village: 'village', neon: 'city', reef: 'reef' }[theme]} of ${count} subagents`,
   pet: mood => `${mood} pet`,
   teams: ['pink', 'blue', 'purple', 'teal', 'orange', 'white'],
   leads: team => `leads the ${team} team`,
@@ -117,13 +127,23 @@ const ES: Words = {
       forge: { name: 'Sala de Motores', doing: 'corriendo comandos' },
       campfire: { name: 'Bar de Carga', doing: 'descansando' },
     },
+    reef: {
+      library: { name: 'Naufragio', doing: 'leyendo' },
+      workshop: { name: 'Astillero', doing: 'construyendo' },
+      mine: { name: 'Tesoro', doing: 'buscando' },
+      square: { name: 'Plaza', doing: 'trabajando' },
+      pond: { name: 'Medusas', doing: 'esperando' },
+      forge: { name: 'Fumarolas', doing: 'corriendo comandos' },
+      campfire: { name: 'Gruta', doing: 'descansando' },
+    },
   },
-  clear: { village: 'Limpiar campamento', neon: 'Limpiar Bar de Carga' },
+  clear: { village: 'Limpiar campamento', neon: 'Limpiar Bar de Carga', reef: 'Limpiar Gruta' },
   view: 'Ver',
   none: 'Aún no hay subagentes.',
   calm: {
     village: 'El pueblo está tranquilo. Pídele a Claude que lance algunos subagentes para verlo llenarse.',
     neon: 'La ciudad está tranquila. Pídele a Claude que lance algunos subagentes para verla llenarse.',
+    reef: 'El arrecife está tranquilo. Pídele a Claude que lance algunos subagentes para verlo llenarse.',
   },
   progress: 'Subagentes terminados',
   finishedOf: (finished, all) => `${finished} de ${all} ${all === 1 ? 'terminado' : 'terminados'}`,
@@ -133,7 +153,7 @@ const ES: Words = {
   more: count => `+${count} más aquí`,
   at: (mood, place) => `${mood} · ${place}`,
   map: (theme, half, count) =>
-    `Mitad ${half === 'north' ? 'norte' : 'sur'} ${theme === 'neon' ? 'de la ciudad' : 'del pueblo'} con ${count} ${count === 1 ? 'subagente' : 'subagentes'}`,
+    `Mitad ${half === 'north' ? 'norte' : 'sur'} ${{ village: 'del pueblo', neon: 'de la ciudad', reef: 'del arrecife' }[theme]} con ${count} ${count === 1 ? 'subagente' : 'subagentes'}`,
   pet: mood => `mascota: ${mood}`,
   teams: ['rosa', 'azul', 'morado', 'turquesa', 'naranja', 'blanco'],
   leads: team => `lidera el equipo ${team}`,
