@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.10.1 — 2026-12-22
+
 - Pane: the version that is running, in small at the foot.
 
 ## 0.10.0 — 2026-12-22
