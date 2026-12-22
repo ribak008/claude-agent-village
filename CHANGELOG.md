@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-22
+
 - Fix: a subagent put back to work after it ended is timed from then, and its new ending is announced and celebrated.
 - The plugin has an icon: a house, half village and half neon city. `scripts/icon.ts` draws it.
 - Map: for a few seconds after a subagent finishes, the camp celebrates: confetti in the village, fireworks in the neon city, and the subagent hops. A failed one lets off smoke, and sparks in the city.
