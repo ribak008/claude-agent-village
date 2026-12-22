@@ -31,6 +31,14 @@ A subagent that has used no tool for three minutes gets a `?` tag, and its card 
 
 Above the map, a header counts the subagents in each state with a bar of how many have finished; once any have, a **Clear camp** button takes the finished and failed ones off the map and the list. Below it, a card for each subagent shows its state, place, how long it has run (or took), tool count and last tool, busy ones first, with a **View** button that opens its transcript. When a subagent finishes or fails, a short toast says so. At the foot, in small, is the version that is running. In a terminal the header and list are shown without the map.
 
+## Session summary
+
+```
+/agents-monitor stats
+```
+
+It tells how many subagents the session has had and how they ended, how long they worked in all and on average, how many tools they used, and which one used the most and took the longest. Subagents cleared from the camp still count.
+
 ## Themes
 
 The village has two more looks. One is **neon**, a rainy cyberpunk city where every subagent is a little Claude pet with its own street gear.

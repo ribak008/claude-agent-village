@@ -21,6 +21,7 @@ A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as
 - `hooks/walk.ts` — walks between places: the trail a row keeps, and the way left at a given moment. Each theme gives its roads as `STREETS`.
 - `hooks/family.ts` — who sent whom: the crown and pennant on the map, and the same mark for the cards.
 - `hooks/quiet.ts` — which agents have gone quiet, from the `calls` atom (open tool calls; never read it while drawing), and their tag.
+- `hooks/stats.ts` — the session's summary, from the `past` atom: every agent that ended, written down once.
 - `hooks/draw.ts` — what both maps share: SVG helpers, who gets a seat, bubble and tooltip text.
 - `hooks/places.ts` — the single source of truth for themes, places (zones) and states (moods): icons, colors, and which tool sends an agent where. Map and list both read it.
 - `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand: change the map art with `scripts/map.ts`.

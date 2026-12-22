@@ -7,6 +7,7 @@ import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type M
 import { crest, families } from './family'
 import { count, listen } from './quiet'
 import { diver, reef } from './reef'
+import { record, report } from './stats'
 import { village } from './village'
 import { follow } from './walk'
 import { WORDS, isLang } from './words'
@@ -18,6 +19,8 @@ const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
 // Open tool calls, to tell when an agent goes quiet. Kept out of the rows, and
 // never read while drawing: the end of a call is no reason to draw again.
 const calls = atom({ plugin: 'agent-monitor', key: 'calls' } as const, {})
+// The agents that ended, for the sum of the session: the list forgets them.
+const past = atom({ plugin: 'agent-monitor', key: 'past' } as const, {})
 // Ids taken away with "Clear camp". The engine keeps listing an agent after it
 // ends, so without this the next refresh would bring it back.
 const cleared = atom({ plugin: 'agent-monitor', key: 'cleared' } as const, [])
@@ -63,6 +66,12 @@ function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: num
     .slice(-50)
 }
 
+// Writes down whoever ended among these rows.
+async function remember($: EngineInterface, rows: readonly AgentRow[]) {
+  const known = await read($, past)
+  if (record(known, rows) !== known) await update($, past, all => record(all, rows))
+}
+
 async function refresh($: EngineInterface) {
   const roster = await $.agent.list()
   const now = await $.clock.now()
@@ -74,12 +83,15 @@ async function refresh($: EngineInterface) {
   // again inside the updater so a concurrent count is not overwritten.
   if (JSON.stringify(look(seen)) !== JSON.stringify(seen)) {
     let ended: AgentRow[] = []
+    let latest: readonly AgentRow[] = []
     await update($, agents, rows => {
       const next = look(rows)
       ended = endings(rows, next)
+      latest = next
 
       return next
     })
+    await remember($, latest)
     const spoken = await read($, lang)
     for (const row of ended) $.ui.toast(farewell(row, spoken))
   }
@@ -88,7 +100,9 @@ async function refresh($: EngineInterface) {
 // Takes the finished and failed agents off the list and the map, and
 // remembers their ids so a refresh does not bring them back.
 async function clearCamp($: EngineInterface) {
-  const over = (await read($, agents)).filter(row => isOver(row.status)).map(row => row.id)
+  const rows = await read($, agents)
+  await remember($, rows)
+  const over = rows.filter(row => isOver(row.status)).map(row => row.id)
   await update($, cleared, ids => [...ids, ...over.filter(id => !ids.includes(id))].slice(-CLEARED_KEPT))
   const gone = new Set(over)
   await update($, agents, rows => rows.filter(row => !gone.has(row.id)))
@@ -174,7 +188,7 @@ export const register: Register = on => {
     await $.command.register({
       name: 'agents-monitor',
       description: about,
-      argumentHint: `theme ${Object.keys(THEMES).join('|')} · lang ${Object.keys(WORDS).join('|')}`,
+      argumentHint: `theme ${Object.keys(THEMES).join('|')} · lang ${Object.keys(WORDS).join('|')} · stats`,
     })
     void $.ui.open({ id: PANE, title })
     // Catches status changes no event reports, such as a killed agent.
@@ -185,6 +199,12 @@ export const register: Register = on => {
 
   on('command.run', { command: 'agents-monitor' }, async ($, e) => {
     const [word, name = ''] = e.args.trim().toLowerCase().split(/\s+/)
+    if (word === 'stats') {
+      await refresh($)
+      const now = await $.clock.now()
+
+      return { text: report(await read($, past), await read($, agents), now, await read($, lang)) }
+    }
     const answer = word === 'theme' || word === 'lang' ? await choose($, word, name) : undefined
     const { opened, title } = WORDS[await read($, lang)]
     await refresh($)

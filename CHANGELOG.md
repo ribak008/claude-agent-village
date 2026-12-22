@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- `/agents-monitor stats` sums up the session: how many subagents there were and how they ended, their time at work, their tool calls, and which one worked most. Clearing the camp does not change it.
+
 ## 0.12.0 — 2026-12-22
 
 - Themes: `/agents-monitor theme reef` takes the village under the sea. The Claude pets wear diving gear, swim along the current and wait in bubbles.

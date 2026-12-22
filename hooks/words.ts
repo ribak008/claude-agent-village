@@ -31,12 +31,20 @@ type Words = {
   isIn: (team: string) => string
   ended: (agent: string, task: string, isFailed: boolean, time: string | undefined) => string
   opened: string
+  stats: {
+    none: string
+    agents: (count: number) => string
+    time: (total: string, average: string) => string
+    calls: (count: number) => string
+    busiest: (agent: string, calls: number) => string
+    longest: (agent: string, time: string) => string
+  }
   options: Record<'theme' | 'lang', { now: (value: string, all: string) => string; set: (value: string) => string; none: (value: string, all: string) => string }>
 }
 
 const EN: Words = {
   title: 'Subagents',
-  about: 'Show the subagents of this session in a pane, or change its theme or language',
+  about: 'Show the subagents of this session in a pane, change its theme or language, or sum up what they did',
   moods: { running: 'working', waiting: 'waiting', done: 'done', failed: 'failed' },
   places: {
     village: {
@@ -90,6 +98,14 @@ const EN: Words = {
   isIn: team => `in the ${team} team`,
   ended: (agent, task, isFailed, time) => `${agent} ${isFailed ? 'failed' : 'finished'}: ${task}${time ? ` in ${time}` : ''}`,
   opened: 'Subagents pane opened.',
+  stats: {
+    none: 'No subagents in this session yet.',
+    agents: count => `${count} ${count === 1 ? 'subagent' : 'subagents'} in this session`,
+    time: (total, average) => `Time at work: ${total} in all, ${average} each on average`,
+    calls: count => `Tool calls: ${count}`,
+    busiest: (agent, calls) => `Most tool calls: ${agent} (${calls})`,
+    longest: (agent, time) => `Longest at work: ${agent} (${time})`,
+  },
   options: {
     theme: {
       now: (value, all) => `Theme: ${value}. Available: ${all}.`,
@@ -106,7 +122,7 @@ const EN: Words = {
 
 const ES: Words = {
   title: 'Subagentes',
-  about: 'Muestra los subagentes de esta sesión en un panel, o cambia su tema o idioma',
+  about: 'Muestra los subagentes de esta sesión en un panel, cambia su tema o idioma, o resume lo que hicieron',
   moods: { running: 'trabajando', waiting: 'esperando', done: 'listo', failed: 'falló' },
   places: {
     village: {
@@ -160,6 +176,14 @@ const ES: Words = {
   isIn: team => `en el equipo ${team}`,
   ended: (agent, task, isFailed, time) => `${agent} ${isFailed ? 'falló' : 'terminó'}: ${task}${time ? ` en ${time}` : ''}`,
   opened: 'Panel de subagentes abierto.',
+  stats: {
+    none: 'Aún no hay subagentes en esta sesión.',
+    agents: count => `${count} ${count === 1 ? 'subagente' : 'subagentes'} en esta sesión`,
+    time: (total, average) => `Tiempo de trabajo: ${total} en total, ${average} cada uno en promedio`,
+    calls: count => `Usos de herramientas: ${count}`,
+    busiest: (agent, calls) => `Más usos de herramientas: ${agent} (${calls})`,
+    longest: (agent, time) => `Más tiempo trabajando: ${agent} (${time})`,
+  },
   options: {
     theme: {
       now: (value, all) => `Tema: ${value}. Disponibles: ${all}.`,

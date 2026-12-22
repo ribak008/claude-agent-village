@@ -23,6 +23,12 @@ export type AgentRow = {
 /** By agent: how many tool calls are open, and when one last began or ended. */
 export type Calls = Record<string, { open: number; at: number }>
 
+/** Every agent of the session that ended, by id; `ms` is the time of all its runs. */
+export type Past = Record<
+  string,
+  { type: string; description: string; status: string; calls: number; ms: number; endedAt?: number }
+>
+
 /** How the pane looks, chosen with `/agents-monitor theme <name>`. */
 export type Theme = 'village' | 'neon' | 'reef'
 
@@ -31,6 +37,6 @@ export type Lang = 'en' | 'es'
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; theme: Theme; lang: Lang; version: string }
+    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; past: Past; theme: Theme; lang: Lang; version: string }
   }
 }
