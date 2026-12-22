@@ -1,6 +1,6 @@
 # 18 — Sonidos opcionales
 
-- **Estado:** pendiente
+- **Estado:** pendiente (en pausa a pedido del usuario, 2026-12-22)
 - **Prioridad:** baja
 - **Grupo:** Uso diario
 

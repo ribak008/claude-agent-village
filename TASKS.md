@@ -17,7 +17,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 09 | [Tests automáticos en GitHub](docs/tasks/09-ci.md) | Presentación | media | hecha |
 | 10 | [Textos en español / bilingüe](docs/tasks/10-idioma.md) | Presentación | baja | hecha |
 | 11 | [Tema ciberpunk](docs/tasks/11-tema-neon.md) | Pueblo | alta | hecha |
-| 12 | [Probar neon en la app](docs/tasks/12-probar-neon-app.md) | Uso diario | alta | pendiente |
+| 12 | [Probar los temas en la app](docs/tasks/12-probar-neon-app.md) | Uso diario | alta | pendiente |
 | 13 | [GIF animado en el README](docs/tasks/13-readme-gif.md) | Presentación | media | hecha |
 | 14 | [Caminar entre lugares](docs/tasks/14-caminar.md) | Pueblo | alta | hecha |
 | 15 | [Un lugar para Bash](docs/tasks/15-lugar-bash.md) | Pueblo | media | hecha |
@@ -26,11 +26,13 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 18 | [Sonidos opcionales](docs/tasks/18-sonidos.md) | Uso diario | baja | pendiente |
 | 19 | [Un tercer tema](docs/tasks/19-tercer-tema.md) | Pueblo | baja | hecha |
 
-## Orden sugerido
+## Estado actual (2026-12-22)
 
-1. **0.8.0, pulido:** 12 → ~~06~~ → ~~08~~.
-2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → ~~05~~ → ~~13~~.
-3. **Después, uso diario:** ~~16~~ → ~~10~~ → ~~17~~ → 18 → ~~19~~.
+- Publicada la **0.13.0** en `main`. Hecho todo menos la 12 y la 18.
+- **Sigue la 12:** el usuario prueba en la app y manda capturas. Desde la 0.7.0 todo se vio solo en Chromium, con simulaciones.
+- **La 18 (sonidos) está en pausa** a pedido del usuario: no empezarla sin que lo pida.
+- Idea sin tarea: un agente limpiado del campamento que vuelve a trabajar no reaparece en el panel.
+- Mockups aprobados: [neon](https://claude.ai/artifact/3keiwZbx5tR9uebr6H9C5h) y [arrecife](https://claude.ai/artifact/VaccgiYavZBnM5nA92paDp) (privados del usuario).
 
 ## Cómo trabajar una tarea
 

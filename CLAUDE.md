@@ -39,6 +39,8 @@ claude plugin validate .
 claude plugin test .
 ```
 
+Neither checks types. To do so, run `tsc` with the options in the header of Claude Code's `claude-code.d.ts` (the `plugin-authoring` skill says where it is), with a `tsconfig.json` kept outside the repo that includes that file, `hooks` and `types`.
+
 Run both before committing. GitHub runs them too on every push and pull request (`.github/workflows/test.yml`); check it is green before pushing to `main`. Tests live next to the code as `hooks/*.test.tsx`.
 
 ## Rules for the map
@@ -62,5 +64,7 @@ Run both before committing. GitHub runs them too on every push and pull request 
 - If the shape of `AgentRow` changes, bump the atom's `shape` tag in `register.tsx` so stale stored values are declined.
 
 ## Releasing
+
+Only when the user asks. Bump the version, move `Unreleased` in `CHANGELOG.md` under it, commit as `release: x.y.z`, wait for GitHub's check, then fast-forward `main`.
 
 Users install from `main` via the marketplace. Bump `version` in `.claude-plugin/plugin.json` for every release so `claude plugin update` picks it up. Keep README in step with what the pane shows.
