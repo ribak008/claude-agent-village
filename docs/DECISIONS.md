@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Celebrar por hora de término, no por evento
+El mapa recibe la hora y pregunta quién terminó hace menos de 8 s (`isNews`), en vez de que un evento dispare la fiesta: así cualquier redibujo muestra lo correcto y las funciones de dibujo siguen siendo puras. Los efectos van detrás de letreros, globos y etiquetas.
+
 ## 2026-12-22 — Temas: mismos lugares, otro dibujo
 Un tema cambia nombres, íconos, colores y el dibujo, no la lógica: las seis zonas y a qué lugar manda cada herramienta son las mismas (`THEMES` en `hooks/places.ts`). Se elige por comando, como pidió el usuario. El tema vive en un atom (redibuja el panel) y en `$.store` (dura entre sesiones); el inicial sigue siendo `village`.
 

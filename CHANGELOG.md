@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Map: for a few seconds after a subagent finishes, the camp celebrates: confetti in the village, fireworks in the neon city, and the subagent hops. A failed one lets off smoke, and sparks in the city.
+
 ## 0.7.0 — 2026-12-22
 
 - Themes: `/agents-monitor theme neon` turns the village into a cyberpunk city where each subagent is a Claude pet, on the map and on its card; `/agents-monitor theme village` goes back. The choice is kept across sessions.

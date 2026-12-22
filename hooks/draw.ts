@@ -26,6 +26,24 @@ export const rise = (x: number, y: number, size: number, color: string, seconds:
   `<animate attributeName="y" values="${y};${y - 14}" dur="${seconds}s" begin="${delay}s" repeatCount="indefinite"/>` +
   `<animate attributeName="opacity" values="0;.8;0" dur="${seconds}s" begin="${delay}s" repeatCount="indefinite"/></rect>`
 
+// Pixels flying out of a point, again and again.
+export const burst = (x: number, y: number, radius: number, color: string, seconds: number, delay: number) =>
+  Array.from({ length: 8 }, (_, i) => {
+    const fly = (attribute: string, from: number, way: number) =>
+      `<animate attributeName="${attribute}" values="${from};${(from + way * radius).toFixed(1)}" dur="${seconds}s" begin="${delay}s" repeatCount="indefinite"/>`
+
+    return (
+      `<rect x="${x}" y="${y}" width="2" height="2" fill="${color}" opacity="0">` +
+      fly('x', x, Math.cos((i * Math.PI) / 4)) +
+      fly('y', y, Math.sin((i * Math.PI) / 4)) +
+      `<animate attributeName="opacity" values="1;1;0" dur="${seconds}s" begin="${delay}s" repeatCount="indefinite"/></rect>`
+    )
+  }).join('')
+
+// A hop of joy, for the inside of a group.
+export const HOP =
+  '<animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur=".5s" repeatCount="indefinite"/>'
+
 // Up to three stand in front, the newest; up to four more wait a step behind,
 // between them, so a crowd shows before it is counted.
 const SEATS = 3

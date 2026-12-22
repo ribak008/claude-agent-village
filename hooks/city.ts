@@ -1,6 +1,6 @@
 import type { AgentRow } from '../types'
-import { BEHIND, FONT, STEP, blink, crowd, cycle, escape, rect, rise, thought, tooltip } from './draw'
-import { MOODS, THEMES, moodOf, zoneOf, type Mood, type Zone } from './places'
+import { BEHIND, FONT, HOP, STEP, blink, burst, crowd, cycle, escape, rect, rise, thought, tooltip } from './draw'
+import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
 
 // The "neon" theme: the same six places as a rainy cyberpunk city, with every
 // agent a little Claude pet. All of it is drawn here in code, no assets.
@@ -386,6 +386,22 @@ const BUSY: Partial<Record<Zone, () => string>> = {
   square: () => edges(86, 136, 68, 26).map(([x, y, w, h]) => rect(x, y, w, h, '#e6dcff', cycle('opacity', '1;0', 0.8))).join(''),
 }
 
+// Fireworks in front of the Charge Bar.
+const fireworks = () =>
+  burst(154, 262, 15, PINK, 1.2, 0) +
+  burst(222, 264, 15, CYAN, 1.2, 0.4) +
+  burst(176, 252, 12, YELLOW, 1.2, 0.8) +
+  burst(204, 250, 12, GREEN, 1.2, 0.2)
+
+// A failed pet shorts out: sparks at its sides, smoke from its head.
+const shortCircuit = (x: number, y: number) =>
+  rise(x + 4, y - 2, 3, '#8f8ab8', 1.6, 0) +
+  rise(x + 8, y - 1, 2, '#6a62a0', 1.6, 0.6) +
+  blink(x - 2, y + 1, YELLOW, 0.4, 0) +
+  blink(x + 14, y + 5, YELLOW, 0.4, 1) +
+  blink(x + 13, y - 1, '#ffffff', 0.4, 2) +
+  blink(x - 1, y + 6, '#ffffff', 0.4, 3)
+
 // --- The pets ---
 
 const GEAR = ['visor', 'phones', 'helmet', 'mohawk', 'antenna', 'cap'] as const
@@ -433,7 +449,7 @@ const petId = (index: number, mood: Mood) => `p${index % LOOKS}-${mood}`
 export const portrait = (row: AgentRow, index: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="42" height="39" viewBox="0 -4 14 13" shape-rendering="crispEdges">${pet(Math.max(index, 0) % LOOKS, moodOf(row.status))}</svg>`
 
-function resident(x: number, y: number, row: AgentRow, id: string) {
+function resident(x: number, y: number, row: AgentRow, id: string, isFresh: boolean) {
   const mood = moodOf(row.status)
   const { hex } = MOODS[mood]
   // The pool's guests ride a float; the rest stand in a glow of their state.
@@ -444,8 +460,10 @@ function resident(x: number, y: number, row: AgentRow, id: string) {
   const bob =
     mood === 'running'
       ? '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur=".8s" calcMode="discrete" repeatCount="indefinite"/>'
-      : ''
-  const body = `<g><use href="#${id}" x="${x}" y="${y}"/>${bob}</g>`
+      : isFresh && mood === 'done'
+        ? HOP
+        : ''
+  const body = `<g><use href="#${id}" x="${x}" y="${y}"/>${bob}</g>${isFresh && mood === 'failed' ? shortCircuit(x, y) : ''}`
 
   // The float hides the legs.
   return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${mood === 'waiting' ? body + floor : floor + body}</g>`
@@ -495,9 +513,10 @@ function badge(y: number, zone: Zone, count: number) {
 
 // Two drawings, north and south, as the village: a single Svg element has a
 // size limit.
-export const city = (rows: readonly AgentRow[]): [string, string] => [half(rows, 0), half(rows, 1)]
+// `now` tells who has just ended.
+export const city = (rows: readonly AgentRow[], now = 0): [string, string] => [half(rows, 0, now), half(rows, 1, now)]
 
-function half(rows: readonly AgentRow[], part: Half) {
+function half(rows: readonly AgentRow[], part: Half, now: number) {
   const top = part * HALF
   const isHere = (y: number) => y >= top && y < top + HALF
   let actors = ''
@@ -509,9 +528,10 @@ function half(rows: readonly AgentRow[], part: Half) {
 
   for (const zone of Object.keys(SPOTS) as Zone[]) {
     const [x, y] = SPOTS[zone]
-    const { front, back, last, isBusy, text } = crowd(rows, zone)
+    const { here, front, back, last, isBusy, text } = crowd(rows, zone)
     if (!last || !isHere(y)) continue
     if (isBusy) effects += BUSY[zone]?.() ?? ''
+    if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now))) effects += fireworks()
 
     const line = (seated: readonly AgentRow[], rowY: number) =>
       seated.forEach((row, i) => {
@@ -519,7 +539,7 @@ function half(rows: readonly AgentRow[], part: Half) {
         const mood = moodOf(row.status)
         const id = petId(index, mood)
         pets.set(id, pet(index % LOOKS, mood))
-        actors += resident(x - 7 + i * STEP - ((seated.length - 1) * STEP) / 2, rowY, row, id)
+        actors += resident(x - 7 + i * STEP - ((seated.length - 1) * STEP) / 2, rowY, row, id, isNews(row, now))
       })
     // The back row is drawn first, so the front row stands over it.
     line(back, y - BEHIND)

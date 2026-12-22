@@ -69,6 +69,17 @@ export function zoneOf({ status, lastTool }: AgentRow): Zone {
   return TOOL_ZONES[lastTool ?? ''] ?? 'square'
 }
 
+// How long the camp celebrates, or fumes over, an agent that just ended.
+export const NEWS_MS = 8000
+
+// Whether an agent ended moments ago. The map asks this instead of being told
+// of the moment itself, since it is drawn again at any time. An agent first
+// seen already over has both stamps equal: it is history, not news. One put
+// back to work keeps its old stamp, so its state counts too.
+export const isNews = ({ status, startedAt, endedAt }: AgentRow, now: number) =>
+  ['done', 'failed'].includes(moodOf(status)) &&
+  startedAt !== undefined && endedAt !== undefined && endedAt > startedAt && now >= endedAt && now - endedAt < NEWS_MS
+
 // How long an agent has run: `45s`, `2m 14s`, `1h 3m`.
 export function formatDuration(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000))

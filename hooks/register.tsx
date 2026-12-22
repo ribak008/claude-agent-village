@@ -3,7 +3,7 @@ import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
 import type { AgentRow, Theme } from '../types'
 import { city, portrait } from './city'
-import { MOODS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
+import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
 import { village } from './village'
 
 const PANE = 'agent-monitor'
@@ -88,11 +88,17 @@ function farewell(row: AgentRow) {
   return `${MOODS[mood].mark} ${row.type} ${verb}: ${row.description}${time}`
 }
 
-// Refreshes, then redraws while any agent is live so its time moves on. With
-// none live there is nothing to move, and the map keeps its animations.
+const TICK_MS = 2000
+
+// Refreshes, then redraws while any agent is live so its time moves on, and
+// until a last ending is no longer news so the party is taken down. After
+// that there is nothing to move, and the map keeps its animations.
 async function tick($: EngineInterface) {
   await refresh($)
-  if ((await read($, agents)).some(row => !isOver(row.status))) $.ui.invalidate('ui.render')
+  const now = await $.clock.now()
+  const isMoving = (row: AgentRow) =>
+    !isOver(row.status) || (row.endedAt !== undefined && now - row.endedAt < NEWS_MS + 2 * TICK_MS)
+  if ((await read($, agents)).some(isMoving)) $.ui.invalidate('ui.render')
 }
 
 // Answers `/agents-monitor theme [name]`.
@@ -127,7 +133,7 @@ export const register: Register = on => {
     })
     void $.ui.open({ id: PANE, title: 'Subagents' })
     // Catches status changes no event reports, such as a killed agent.
-    $.clock.every(2000, () => void tick($))
+    $.clock.every(TICK_MS, () => void tick($))
 
     return next(e)
   })
@@ -191,7 +197,7 @@ export const register: Register = on => {
       const height = (width * 7) / 10
       map = (
         <Box flexDirection="column">
-          {(look === 'neon' ? city : village)(rows).map((source, i) => (
+          {(look === 'neon' ? city : village)(rows, now).map((source, i) => (
             <Svg
               source={source}
               width={width}

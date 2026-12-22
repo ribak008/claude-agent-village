@@ -1,7 +1,7 @@
 import type { AgentRow } from '../types'
 import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
-import { BEHIND, FONT, STEP, blink, crowd, cycle, escape, rect, rise, thought, tooltip } from './draw'
-import { MOODS, THEMES, moodOf, zoneOf, type Zone } from './places'
+import { BEHIND, FONT, HOP, STEP, blink, crowd, cycle, escape, rect, rise, thought, tooltip } from './draw'
+import { MOODS, THEMES, isNews, moodOf, zoneOf, type Zone } from './places'
 
 export { zoneOf, type Zone }
 
@@ -96,10 +96,15 @@ function bubble(x: number, y: number, text: string, ink: string, isFloating: boo
 
 const INK = { running: '#222', waiting: '#2b8fbd', done: '#2e7d32', failed: '#c62828' }
 
-function worker(x: number, y: number, row: AgentRow, id: string, bubbleAt?: number) {
+function worker(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, bubbleAt?: number) {
   const mood = moodOf(row.status)
   // Only a running agent marches in place.
-  const body = mood === 'running' ? flipbook(id, x, y, 2, 0.4) : still(id, x, y)
+  const pose = mood === 'running' ? flipbook(id, x, y, 2, 0.4) : still(id, x, y)
+  const body = !isFresh
+    ? pose
+    : mood === 'done'
+      ? `<g>${pose}${HOP}</g>`
+      : rise(x + 4, y, 4, '#2b2b2b', 1.6, 0) + pose + rise(x + 9, y + 1, 3, '#4a4a4a', 1.6, 0.6)
   // A ring of the agent's color at its feet tells its state at a glance.
   const ring =
     `<ellipse cx="${x + 8}" cy="${y + 15}" rx="7" ry="2" fill="#000" opacity=".25"/>` +
@@ -148,13 +153,30 @@ const BUSY: Partial<Record<Zone, () => string>> = {
   square: () => rise(146, 132, 2, '#f0dcb4', 1.4, 0) + rise(170, 132, 2, '#f0dcb4', 1.4, 0.7),
 }
 
+const CONFETTI = ['#ff5d73', '#ffd23f', '#3bceac', '#4d9de0', '#ffffff', '#b565d9']
+
+// Confetti over the camp, already in the air when it is drawn.
+const confetti = () =>
+  Array.from({ length: 32 }, (_, i) => {
+    const x = 182 + ((i * 37) % 96)
+    const seconds = 1.6 + (i % 4) * 0.2
+    const begin = `begin="-${((i * 7) % 16) / 10}s"`
+
+    return (
+      `<rect x="${x}" y="238" width="3" height="${2 + (i % 2)}" fill="${CONFETTI[i % CONFETTI.length]}">` +
+      `<animate attributeName="y" values="238;296" dur="${seconds}s" ${begin} repeatCount="indefinite"/>` +
+      `<animate attributeName="x" values="${x};${x + 3};${x}" dur=".8s" ${begin} repeatCount="indefinite"/></rect>`
+    )
+  }).join('')
+
 // The map is two drawings, north and south: one would exceed the size a
 // single Svg element may have.
-export function village(rows: readonly AgentRow[]): [string, string] {
-  return [half(rows, 0), half(rows, 1)]
+// `now` tells who has just ended.
+export function village(rows: readonly AgentRow[], now = 0): [string, string] {
+  return [half(rows, 0, now), half(rows, 1, now)]
 }
 
-function half(rows: readonly AgentRow[], part: 0 | 1) {
+function half(rows: readonly AgentRow[], part: 0 | 1, now: number) {
   const top = part * 224
   const isHere = (y: number) => y >= top && y < top + 224
   let actors = ''
@@ -165,9 +187,10 @@ function half(rows: readonly AgentRow[], part: 0 | 1) {
 
   for (const zone of Object.keys(SPOTS) as Zone[]) {
     const [x, y] = SPOTS[zone]
-    const { front, back, last, isBusy, text } = crowd(rows, zone)
+    const { here, front, back, last, isBusy, text } = crowd(rows, zone)
     if (!last || !isHere(y)) continue
     if (isBusy) effects += BUSY[zone]?.() ?? ''
+    if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now))) effects += confetti()
 
     const line = (seated: readonly AgentRow[], rowY: number) =>
       seated.forEach((row, i) => {
@@ -176,7 +199,7 @@ function half(rows: readonly AgentRow[], part: 0 | 1) {
         // Bubbles would overlap in a crowd; the newest arrival speaks for it,
         // above the heads of the row behind.
         const bubbleAt = row === last ? y - 11 - (back.length ? BEHIND : 0) : undefined
-        actors += worker(x + i * STEP - ((seated.length - 1) * STEP) / 2, rowY, row, `w${who}`, bubbleAt)
+        actors += worker(x + i * STEP - ((seated.length - 1) * STEP) / 2, rowY, row, `w${who}`, isNews(row, now), bubbleAt)
       })
     // The back row is drawn first, so the front row stands over it.
     line(back, y - BEHIND)
