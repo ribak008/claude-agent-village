@@ -1,7 +1,7 @@
 import type { AgentRow } from '../types'
-import { BEHIND, FONT, HOP, STEP, blink, burst, crowd, cycle, escape, rect, rise, rowsOf, thought, tooltip } from './draw'
+import { BEHIND, FONT, HOP, STEP, after, blink, burst, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip } from './draw'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
-import { walkOf, type Point, type Streets, type Walk } from './walk'
+import { isCrossing, walkway, walks, type Streets, type Walk } from './walk'
 
 // The "neon" theme: the same six places as a rainy cyberpunk city, with every
 // agent a little Claude pet. All of it is drawn here in code, no assets.
@@ -482,51 +482,12 @@ function resident(x: number, y: number, row: AgentRow, id: string, isFresh: bool
   return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${mood === 'waiting' ? body + floor : floor + body}</g>`
 }
 
-// Out of sight until a walk is over: it needs no redraw to show up.
-const after = ({ seconds }: Walk, svg: string) =>
-  `<g display="none"><set attributeName="display" to="inline" begin="${seconds}s" fill="freeze"/>${svg}</g>`
-
-const round = (value: number) => Math.round(value * 100) / 100
-
-function walker({ path, keyTimes, seconds }: Walk, row: AgentRow, id: string) {
-  const at = path.map(([x, y]) => `${round(x - 7)} ${round(y)}`)
-
+function walker(walk: Walk, row: AgentRow, id: string) {
   return (
-    `<g transform="translate(${at[0]})">${tooltip(row, PLACES[zoneOf(row)].name)}` +
-    `<animateTransform attributeName="transform" type="translate" values="${at.join(';')}" keyTimes="${keyTimes.map(time => time.toFixed(4)).join(';')}" dur="${seconds}s" fill="freeze"/>` +
-    `<set attributeName="display" to="none" begin="${seconds}s" fill="freeze"/>` +
+    walkway(walk, 7, 0) +
+    `<set attributeName="display" to="none" begin="${walk.seconds}s" fill="freeze"/>` +
     `${rect(1, 9, 12, 1, MOODS[moodOf(row.status)].hex)}<g><use href="#${id}"/>` +
     '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur=".3s" calcMode="discrete" repeatCount="indefinite"/></g></g>'
-  )
-}
-
-// Where each of those in a place stands: the newest in front.
-function seats(front: readonly AgentRow[], back: readonly AgentRow[], [x, y]: Point) {
-  const line = (seated: readonly AgentRow[], rowY: number) =>
-    seated.map((row, i) => [row, [x + i * STEP - ((seated.length - 1) * STEP) / 2, rowY]] as const)
-
-  // The back row comes first, so the front row is drawn over it.
-  return new Map<AgentRow, Point>([...line(back, y - BEHIND), ...line(front, y)])
-}
-
-function walks(rows: readonly AgentRow[], now: number) {
-  const seatIn = (row: AgentRow, zone: Zone, here: readonly AgentRow[]) => {
-    const { front, back } = rowsOf(here)
-
-    return seats(front, back, SPOTS[zone]).get(row) ?? SPOTS[zone]
-  }
-
-  return new Map(
-    rows.flatMap(row => {
-      if (!row.trail) return []
-      const { from } = row.trail
-      const zone = zoneOf(row)
-      // Its old seat: the one it would have had it stayed.
-      const stayed = rows.filter(one => one === row || zoneOf(one) === from)
-      const walk = walkOf(row, now, STREETS, seatIn(row, from, stayed), seatIn(row, zone, rows.filter(one => zoneOf(one) === zone)))
-
-      return walk ? [[row, walk] as const] : []
-    }),
   )
 }
 
@@ -576,7 +537,7 @@ function badge(y: number, zone: Zone, count: number) {
 // size limit.
 // `now` tells who has just ended.
 export function city(rows: readonly AgentRow[], now = 0): [string, string] {
-  const walking = walks(rows, now)
+  const walking = walks(rows, now, STREETS)
 
   return [half(rows, 0, now, walking), half(rows, 1, now, walking)]
 }
@@ -605,23 +566,21 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
       const walk = walking.get(row)
       pets.set(id, pet(index % LOOKS, mood))
       const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now))
-      actors += walk ? after(walk, body) : body
+      actors += walk ? after(walk.seconds, body) : body
     }
     // The newest one here speaks for the place, clear of the gear on every
     // head. If all are still on their way, the last one speaks when it arrives.
-    const seated = front.filter(row => !walking.has(row))
-    const speaker = seated[seated.length - 1] ?? last
+    const speaker = speakerOf(front, walking) ?? last
     const walk = walking.get(speaker)
     const speech =
       bubble(x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP, y - 14 - (back.length ? BEHIND : 0), speaker) +
       caption(x, y + 13, speaker === last ? text : speaker.description, MOODS[moodOf(speaker.status)].hex)
-    actors += walk ? after(walk, speech) : speech
+    actors += walk ? after(walk.seconds, speech) : speech
   }
 
   // A walk from one half to the other is drawn in both, each showing its part.
   for (const [row, walk] of walking) {
-    const ys = walk.path.map(([, y]) => y)
-    if (Math.max(...ys) + 10 < top || Math.min(...ys) - 4 >= top + HALF) continue
+    if (!isCrossing(walk, top - 10, top + HALF + 4)) continue
     const index = rows.indexOf(row)
     const mood = moodOf(row.status)
     const id = `${petId(index, mood)}-walk`

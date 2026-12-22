@@ -1,7 +1,9 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { city } from './city'
-import { WALK_MS, follow, walkOf, type Point, type Streets } from './walk'
+import type { Point } from './draw'
+import { village } from './village'
+import { WALK_MS, follow, walkOf, type Streets } from './walk'
 import type { AgentRow } from '../types'
 
 const row = (over: Partial<AgentRow>): AgentRow => ({
@@ -78,12 +80,42 @@ test('the city draws a walker in the halves it crosses, and seats it at the end'
   expect(city([south], START + WALK_MS)).toEqual(city([row({ lastTool: 'Grep' })]))
 })
 
-test('each half stays within the limit with everyone walking', () => {
-  const tools = ['Read', 'Edit', 'Grep', 'Bash']
-  const all = Array.from({ length: 50 }, (_, i) =>
-    go(row({ id: `a${i}`, lastTool: tools[i % 4] }), i % 5 ? { lastTool: tools[(i + 1) % 4] } : { status: 'waiting' }, START),
-  )
-  for (const svg of city(all, START + 300)) expect(svg.length < 131072).toBe(true)
+test('the village draws a walker in the halves it crosses, and leaves it in its seat', () => {
+  const walkers = (one: AgentRow, now: number) => village([one], now).map(svg => (svg.match(/<g transform="translate/g) ?? []).length)
+  const north = go(row({ lastTool: 'Read' }), { lastTool: 'Edit' }, START)
+  const south = go(row({ lastTool: 'Read' }), { lastTool: 'Grep' }, START)
+  expect(walkers(north, START + 100)).toEqual([1, 0])
+  expect(walkers(south, START + 100)).toEqual([1, 1])
+  expect(/values="[^"]*;0 0" keyTimes="[^"]*;1" dur="1s" fill="freeze"/.test(village([south], START + 800)[1])).toBe(true)
+  expect(village([south], START + WALK_MS)).toEqual(village([row({ lastTool: 'Grep' })]))
+})
+
+test('the one already in a place speaks for it while another arrives', () => {
+  const here = row({ id: 'a1', description: 'Settled', lastTool: 'Edit' })
+  const coming = go(row({ id: 'a2', description: 'Coming', lastTool: 'Read' }), { lastTool: 'Write' }, START)
+  for (const draw of [city, village]) {
+    expect(draw([here, coming], START + 100)[0].includes('>Settled</text>')).toBe(true)
+    expect(draw([here, coming], START + WALK_MS)[0].includes('>Coming</text>')).toBe(true)
+  }
+})
+
+test('each half stays within the limit in bytes, with everyone walking and long names', () => {
+  const kinds: Partial<AgentRow>[] = [
+    ...['Read', 'Edit', 'Grep', 'Bash'].map(lastTool => ({ lastTool })),
+    { status: 'waiting' },
+    { status: 'completed' },
+  ]
+  // Seven for every place, all of them coming from each of the other places.
+  for (const shift of [0, 1, 2, 3, 4, 5]) {
+    const all = kinds.flatMap((kind, k) =>
+      [0, 1, 2, 3, 4, 5, 6].map(i =>
+        go(row({ id: `${k}-${i}`, description: '日本'.repeat(200), ...kinds[(k + shift) % 6] }), { status: 'running', ...kind }, START),
+      ),
+    )
+    for (const draw of [city, village])
+      for (const now of [START + 10, START + WALK_MS])
+        for (const svg of draw(all, now)) expect(new TextEncoder().encode(svg).length < 131072).toBe(true)
+  }
 })
 
 test('the pane walks a subagent to its next place', async ($, on) => {

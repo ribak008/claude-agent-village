@@ -1,6 +1,6 @@
 # 14 — Caminar entre lugares
 
-- **Estado:** en curso (prototipo en neon, por aprobar)
+- **Estado:** hecha
 - **Prioridad:** alta
 - **Grupo:** Pueblo
 
@@ -27,4 +27,6 @@ Un prototipo solo en neon, para decidir si se ve bien antes de hacerlo en los do
 ## Registro
 - 2026-12-22: prototipo en neon (`hooks/walk.ts`, `STREETS` en `hooks/city.ts`). Cada viaje dura 1,8 s. La fila guarda un `trail` (de dónde salió y a qué lugares giró, con la hora) y cada dibujo calcula dónde va y anima solo lo que falta.
 - Probado: giros a mitad de camino sin saltos, viajes entre las dos mitades, 50 agentes caminando bajo el límite. Visto en una simulación grabada, no en la app.
-- Falta: aprobación del usuario viéndolo en la app y llevarlo al pueblo (sus caminos, sprites que miran a los lados y solo unos 10 KB libres en la mitad norte con todo lleno).
+- 2026-12-22: aprobado y llevado al pueblo (`STREETS` en `hooks/village.ts`). Van de frente: los sprites de los aldeanos no tienen perfil en `hooks/assets.ts`.
+- Tamaño del pueblo con 7 por lugar, todos caminando y descripciones larguísimas: 122 KB y 110 KB (límite 131072 bytes). Para que cupiera, la marcha y el anillo de cada aldeano se definen una sola vez, los que caminan no llevan tooltip y las descripciones se recortan a 80 caracteres.
+- Visto en simulaciones grabadas de los dos temas; falta verlo en la app (tarea 12).

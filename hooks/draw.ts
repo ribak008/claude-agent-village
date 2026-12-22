@@ -1,6 +1,8 @@
 import type { AgentRow } from '../types'
 import { MOODS, moodOf, zoneOf, type Zone } from './places'
 
+export type Point = readonly [x: number, y: number]
+
 // What every theme's map shares: SVG helpers, who stands where, and what an
 // agent says.
 
@@ -57,6 +59,23 @@ export const rowsOf = (here: readonly AgentRow[]) => ({
   back: here.slice(-(SEATS + BACK_SEATS), -SEATS),
 })
 
+// Where each of those in a place stands, around the middle of its front row.
+export function seats(front: readonly AgentRow[], back: readonly AgentRow[], [x, y]: Point) {
+  const line = (seated: readonly AgentRow[], rowY: number) =>
+    seated.map((row, i) => [row, [x + i * STEP - ((seated.length - 1) * STEP) / 2, rowY]] as const)
+
+  // The back row comes first, so the front row is drawn over it.
+  return new Map<AgentRow, Point>([...line(back, y - BEHIND), ...line(front, y)])
+}
+
+// Who speaks for a place: the newest one already there, else no one yet.
+export const speakerOf = (front: readonly AgentRow[], walking: ReadonlyMap<AgentRow, unknown>) =>
+  front.filter(row => !walking.has(row)).at(-1)
+
+// Out of sight for some seconds: it needs no redraw to show up.
+export const after = (seconds: number, svg: string) =>
+  `<g display="none"><set attributeName="display" to="inline" begin="${seconds}s" fill="freeze"/>${svg}</g>`
+
 export function crowd(rows: readonly AgentRow[], zone: Zone) {
   const here = rows.filter(row => zoneOf(row) === zone)
   const { front, back } = rowsOf(here)
@@ -83,8 +102,12 @@ export function thought(row: AgentRow) {
   return row.lastTool ?? '…'
 }
 
+const TITLE_KEPT = 80
+const brief = (text: string) => (text.length > TITLE_KEPT ? `${text.slice(0, TITLE_KEPT - 1)}…` : text)
+
+// Kept short: a drawing has a size limit, and a description has none.
 export const tooltip = (row: AgentRow, place: string) =>
   `<title>${escape(
-    `${row.type} · ${row.description}\n${MOODS[moodOf(row.status)].label} at the ${place.toLowerCase()} · ` +
-      `${row.toolCount} tool calls${row.lastTool ? ` · last: ${row.lastTool}` : ''}`,
+    `${brief(row.type)} · ${brief(row.description)}\n${MOODS[moodOf(row.status)].label} at the ${place.toLowerCase()} · ` +
+      `${row.toolCount} tool calls${row.lastTool ? ` · last: ${brief(row.lastTool)}` : ''}`,
   )}</title>`

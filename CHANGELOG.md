@@ -4,7 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
-- Neon city: subagents walk along the streets to their next place instead of appearing there, and turn around on the way if they change tool again.
+- Map: subagents walk to their next place instead of appearing there, in both themes, and turn around on the way if they change tool again. The camp's party waits for them to arrive.
+- Map: very long descriptions are cut in the tooltip, so they cannot push the drawing past its size limit.
 
 ## 0.8.0 — 2026-12-22
 

@@ -1,4 +1,5 @@
 import type { AgentRow, Zone } from '../types'
+import { rowsOf, seats, type Point } from './draw'
 import { zoneOf } from './places'
 
 // Walking from place to place. The map may be drawn again at any moment, which
@@ -21,8 +22,6 @@ export function follow(old: AgentRow | undefined, row: AgentRow, now: number): A
 
   return { ...row, trail: { from: all[all.length - stops.length - 1]?.zone ?? trail.from, stops } }
 }
-
-export type Point = readonly [x: number, y: number]
 
 // A theme's streets: one trunk road running north to south, and for each place
 // the height of the lane that joins it to the trunk.
@@ -92,4 +91,46 @@ export function walkOf(row: AgentRow, now: number, streets: Streets, start: Poin
   const keyTimes = path.map((one, i) => (i ? (walked += span(path[i - 1]!, one)) / whole : 0))
 
   return { path, keyTimes, seconds: (WALK_MS - (now - last.at)) / 1000 }
+}
+
+// Everyone who is walking at `now`, seat to seat.
+export function walks(rows: readonly AgentRow[], now: number, streets: Streets) {
+  const seatIn = (row: AgentRow, zone: Zone, here: readonly AgentRow[]) => {
+    const { front, back } = rowsOf(here)
+
+    return seats(front, back, streets.spots[zone]).get(row) ?? streets.spots[zone]
+  }
+
+  return new Map(
+    rows.flatMap(row => {
+      if (!row.trail) return []
+      const { from } = row.trail
+      const zone = zoneOf(row)
+      // Its old seat: the one it would have had it stayed.
+      const start = seatIn(row, from, rows.filter(one => one === row || zoneOf(one) === from))
+      const end = seatIn(row, zone, rows.filter(one => zoneOf(one) === zone))
+      const walk = walkOf(row, now, streets, start, end)
+
+      return walk ? [[row, walk] as const] : []
+    }),
+  )
+}
+
+export function isCrossing({ path }: Walk, top: number, bottom: number) {
+  const ys = path.map(([, y]) => y)
+
+  return Math.max(...ys) >= top && Math.min(...ys) < bottom
+}
+
+const round = (value: number) => Math.round(value * 10) / 10
+
+// Opens a group that walks the way left and stays at its end. What is drawn in
+// it stands at (`x`, `y`) when the group is not moved.
+export function walkway({ path, keyTimes, seconds }: Walk, x: number, y: number) {
+  const at = path.map(point => `${round(point[0] - x)} ${round(point[1] - y)}`)
+
+  return (
+    `<g transform="translate(${at[0]})"><animateTransform attributeName="transform" type="translate" values="${at.join(';')}" ` +
+    `keyTimes="${keyTimes.map(time => +time.toFixed(4)).join(';')}" dur="${seconds}s" fill="freeze"/>`
+  )
 }

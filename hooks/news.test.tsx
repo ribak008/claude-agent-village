@@ -87,6 +87,9 @@ test('the party ends by itself once no agent is left running', async ($, on) => 
   await clock.advance(4000)
   expect(await isParty()).toBe(false)
   status = 'completed'
+  // It walks to the camp first.
+  await clock.advance(2000)
+  expect(await isParty()).toBe(false)
   await clock.advance(2000)
   expect(await isParty()).toBe(true)
   await clock.advance(12_000)

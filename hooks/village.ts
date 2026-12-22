@@ -1,7 +1,8 @@
 import type { AgentRow } from '../types'
 import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
-import { BEHIND, FONT, HOP, STEP, blink, crowd, cycle, escape, rect, rise, thought, tooltip } from './draw'
-import { MOODS, THEMES, isNews, moodOf, zoneOf, type Zone } from './places'
+import { BEHIND, FONT, HOP, STEP, after, blink, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip, type Point } from './draw'
+import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
+import { isCrossing, walks, walkway, type Streets, type Walk } from './walk'
 
 export { zoneOf, type Zone }
 
@@ -15,6 +16,14 @@ const SPOTS: Record<Zone, readonly [number, number]> = {
   pond: [112, 182],
   mine: [72, 308],
   campfire: [222, 280],
+}
+
+// The roads, for a villager's top left corner: the trunk is the path from the
+// gate over the bridge. River guests get in from the bridge.
+const STREETS: Streets = {
+  trunk: 152,
+  spots: SPOTS,
+  lanes: { library: 124, workshop: 124, square: 118, pond: 182, mine: 331, campfire: 280 },
 }
 
 const SIGNS: readonly (readonly [number, number, Zone])[] = [
@@ -96,21 +105,30 @@ function bubble(x: number, y: number, text: string, ink: string, isFloating: boo
 
 const INK = { running: '#222', waiting: '#2b8fbd', done: '#2e7d32', failed: '#c62828' }
 
-function worker(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, bubbleAt?: number) {
+// A worker's march and the ring at its feet are defined once and used by all:
+// with everyone on the move there is no room to spell them out each time.
+const march = (id: string) => `<g id="${id}-m">${flipbook(id, 0, 0, 2, 0.4)}</g>`
+
+// A ring of the agent's color tells its state at a glance.
+const rings = (Object.keys(MOODS) as Mood[])
+  .map(
+    mood =>
+      `<g id="r-${mood}"><ellipse cx="8" cy="15" rx="7" ry="2" fill="#000" opacity=".25"/>` +
+      `<ellipse cx="8" cy="15" rx="7.5" ry="2.5" fill="none" stroke="${MOODS[mood].hex}" stroke-width="1"${mood === 'running' ? '' : ' opacity=".8"'}/></g>`,
+  )
+  .join('')
+
+function worker(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, isWalking: boolean) {
   const mood = moodOf(row.status)
   // Only a running agent marches in place.
-  const pose = mood === 'running' ? flipbook(id, x, y, 2, 0.4) : still(id, x, y)
-  const body = !isFresh
+  const pose = mood === 'running' || isWalking ? `<use href="#${id}-m" x="${x}" y="${y}"/>` : still(id, x, y)
+  const body = !isFresh || isWalking
     ? pose
     : mood === 'done'
       ? `<g>${pose}${HOP}</g>`
       : rise(x + 4, y, 4, '#2b2b2b', 1.6, 0) + pose + rise(x + 9, y + 1, 3, '#4a4a4a', 1.6, 0.6)
-  // A ring of the agent's color at its feet tells its state at a glance.
-  const ring =
-    `<ellipse cx="${x + 8}" cy="${y + 15}" rx="7" ry="2" fill="#000" opacity=".25"/>` +
-    `<ellipse cx="${x + 8}" cy="${y + 15}" rx="7.5" ry="2.5" fill="none" stroke="${MOODS[mood].hex}" stroke-width="1"${mood === 'running' ? '' : ' opacity=".8"'}/>`
 
-  return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${ring}${body}${bubbleAt === undefined ? '' : bubble(x + 8, bubbleAt, thought(row), INK[mood], mood === 'running')}</g>`
+  return `<use href="#r-${mood}" x="${x}" y="${y}"/>${body}`
 }
 
 function label(x: number, y: number, text: string, fill: string, ink: string, stripe?: string) {
@@ -173,10 +191,12 @@ const confetti = () =>
 // single Svg element may have.
 // `now` tells who has just ended.
 export function village(rows: readonly AgentRow[], now = 0): [string, string] {
-  return [half(rows, 0, now), half(rows, 1, now)]
+  const walking = walks(rows, now, STREETS)
+
+  return [half(rows, 0, now, walking), half(rows, 1, now, walking)]
 }
 
-function half(rows: readonly AgentRow[], part: 0 | 1, now: number) {
+function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: ReadonlyMap<AgentRow, Walk>) {
   const top = part * 224
   const isHere = (y: number) => y >= top && y < top + 224
   let actors = ''
@@ -185,33 +205,48 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number) {
   const counts = new Map<Zone, number>()
   for (const row of rows) counts.set(zoneOf(row), (counts.get(zoneOf(row)) ?? 0) + 1)
 
+  const stand = (row: AgentRow, [x, y]: Point, walk?: Walk) => {
+    const who = rows.indexOf(row) % WORKERS.length
+    workers.add(who)
+
+    return (
+      // Nobody can point at one on the move, so its tooltip waits.
+      (walk ? walkway(walk, x, y) : `<g>${tooltip(row, PLACES[zoneOf(row)].name)}`) +
+      `${worker(x, y, row, `w${who}`, isNews(row, now), walk !== undefined)}</g>`
+    )
+  }
+
   for (const zone of Object.keys(SPOTS) as Zone[]) {
     const [x, y] = SPOTS[zone]
     const { here, front, back, last, isBusy, text } = crowd(rows, zone)
     if (!last || !isHere(y)) continue
     if (isBusy) effects += BUSY[zone]?.() ?? ''
-    if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now))) effects += confetti()
+    if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now) && !walking.has(row))) effects += confetti()
 
-    const line = (seated: readonly AgentRow[], rowY: number) =>
-      seated.forEach((row, i) => {
-        const who = rows.indexOf(row) % WORKERS.length
-        workers.add(who)
-        // Bubbles would overlap in a crowd; the newest arrival speaks for it,
-        // above the heads of the row behind.
-        const bubbleAt = row === last ? y - 11 - (back.length ? BEHIND : 0) : undefined
-        actors += worker(x + i * STEP - ((seated.length - 1) * STEP) / 2, rowY, row, `w${who}`, isNews(row, now), bubbleAt)
-      })
-    // The back row is drawn first, so the front row stands over it.
-    line(back, y - BEHIND)
-    line(front, y)
-    actors += label(x + 8, y + 19, text, '#fff', '#222', MOODS[moodOf(last.status)].hex)
+    for (const [row, seat] of seats(front, back, [x, y])) if (!walking.has(row)) actors += stand(row, seat)
+    // Bubbles would overlap in a crowd; the newest one here speaks for it,
+    // above the heads of the row behind. If all are still on their way, the
+    // last one speaks when it arrives.
+    const speaker = speakerOf(front, walking) ?? last
+    const walk = walking.get(speaker)
+    const mood = moodOf(speaker.status)
+    const seatX = x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP
+    const speech =
+      bubble(seatX + 8, y - 11 - (back.length ? BEHIND : 0), thought(speaker), INK[mood], mood === 'running') +
+      label(x + 8, y + 19, speaker === last ? text : speaker.description, '#fff', '#222', MOODS[mood].hex)
+    actors += walk ? after(walk.seconds, speech) : speech
   }
+
+  // A walk from one half to the other is drawn in both, each showing its part.
+  // It ends in the villager's seat, where it stays until the next redraw.
+  for (const [row, walk] of walking) if (isCrossing(walk, top - 17, top + 224)) actors += stand(row, walk.path.at(-1)!, walk)
 
   // Only the frames this half shows are sent.
   const folk = part === 0 ? [0, 1, 2] : [3]
   const animals = part === 0 ? (['cat'] as const) : (['dog', 'hen'] as const)
   const defs =
-    [...workers].map(i => define(`w${i}`, steps(WORKERS[i]!))).join('') +
+    rings +
+    [...workers].map(i => define(`w${i}`, steps(WORKERS[i]!)) + march(`w${i}`)).join('') +
     folk.map(i => define(`f${i}-left`, steps(FOLK[i]!.left)) + define(`f${i}-right`, steps(FOLK[i]!.right))).join('') +
     animals.map(name => define(name, ANIMALS[name])).join('')
   const signs = SIGNS.filter(([, y]) => isHere(y))
