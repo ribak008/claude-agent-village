@@ -19,7 +19,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 11 | [Tema ciberpunk](docs/tasks/11-tema-neon.md) | Pueblo | alta | hecha |
 | 12 | [Probar neon en la app](docs/tasks/12-probar-neon-app.md) | Uso diario | alta | pendiente |
 | 13 | [GIF animado en el README](docs/tasks/13-readme-gif.md) | Presentación | media | pendiente |
-| 14 | [Caminar entre lugares](docs/tasks/14-caminar.md) | Pueblo | alta | pendiente |
+| 14 | [Caminar entre lugares](docs/tasks/14-caminar.md) | Pueblo | alta | en curso |
 | 15 | [Un lugar para Bash](docs/tasks/15-lugar-bash.md) | Pueblo | media | pendiente |
 | 16 | [Aviso de agente atascado](docs/tasks/16-agente-atascado.md) | Uso diario | media | pendiente |
 | 17 | [Resumen de la sesión](docs/tasks/17-resumen-sesion.md) | Uso diario | baja | pendiente |

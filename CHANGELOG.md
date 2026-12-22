@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Neon city: subagents walk along the streets to their next place instead of appearing there, and turn around on the way if they change tool again.
+
 ## 0.8.0 — 2026-12-22
 
 - Fix: a subagent put back to work after it ended is timed from then, and its new ending is announced and celebrated.

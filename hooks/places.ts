@@ -1,6 +1,6 @@
-import type { AgentRow, Theme } from '../types'
+import type { AgentRow, Theme, Zone } from '../types'
 
-export type Zone = 'library' | 'workshop' | 'mine' | 'campfire' | 'pond' | 'square'
+export type { Zone }
 
 type Places = Record<Zone, { name: string; icon: string; doing: string; color: string }>
 

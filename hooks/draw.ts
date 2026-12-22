@@ -51,11 +51,15 @@ const BACK_SEATS = 4
 export const STEP = 18
 export const BEHIND = 9
 
+// The newest arrivals are the ones worth a seat.
+export const rowsOf = (here: readonly AgentRow[]) => ({
+  front: here.slice(-SEATS),
+  back: here.slice(-(SEATS + BACK_SEATS), -SEATS),
+})
+
 export function crowd(rows: readonly AgentRow[], zone: Zone) {
-  // The newest arrivals are the ones worth a seat.
   const here = rows.filter(row => zoneOf(row) === zone)
-  const front = here.slice(-SEATS)
-  const back = here.slice(-(SEATS + BACK_SEATS), -SEATS)
+  const { front, back } = rowsOf(here)
   const last = front[front.length - 1]
   const extra = here.length - front.length - back.length
 

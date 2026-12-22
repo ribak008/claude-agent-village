@@ -1,3 +1,5 @@
+export type Zone = 'library' | 'workshop' | 'mine' | 'campfire' | 'pond' | 'square'
+
 export type AgentRow = {
   id: string
   type: string
@@ -10,6 +12,8 @@ export type AgentRow = {
   startedAt?: number
   /** When the pane first saw it finished or failed. */
   endedAt?: number
+  /** Where it was, and the places it turned to since, while on its way. */
+  trail?: { from: Zone; stops: { zone: Zone; at: number }[] }
 }
 
 /** How the pane looks, chosen with `/agents-monitor theme <name>`. */

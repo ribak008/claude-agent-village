@@ -5,10 +5,11 @@ import type { AgentRow, Theme } from '../types'
 import { city, portrait } from './city'
 import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
 import { village } from './village'
+import { follow } from './walk'
 
 const PANE = 'agent-monitor'
 const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
-  shape: 'agents-2',
+  shape: 'agents-3',
 })
 // Ids taken away with "Clear camp". The engine keeps listing an agent after it
 // ends, so without this the next refresh would bring it back.
@@ -25,6 +26,7 @@ const isOver = (status: string) => ['completed', 'failed', 'killed'].includes(st
 // seen and when it is first seen over; it is passed in to keep this pure.
 // Agents in `gone` were cleared from the camp: they stay out.
 function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: number, gone: ReadonlySet<string>) {
+  const before = new Map(seen.map(row => [row.id, row]))
   const listed = new Set(roster.map(one => one.id))
   const next = new Map(
     seen.filter(row => !gone.has(row.id)).map(row => [
@@ -45,6 +47,7 @@ function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: num
 
   return [...next.values()]
     .map(row => (isOver(row.status) && row.endedAt === undefined ? { ...row, endedAt: now } : row))
+    .map(row => follow(before.get(row.id), row, now))
     .slice(-50)
 }
 
@@ -164,10 +167,11 @@ export const register: Register = on => {
       // Only an agent started before the mod loaded has no row yet.
       const rows = await read($, agents)
       if (!rows.some(row => row.id === agentId)) await refresh($)
+      const now = await $.clock.now()
       await update($, agents, rows =>
         rows.map(row =>
           row.id === agentId
-            ? { ...row, toolCount: row.toolCount + 1, lastTool: tool }
+            ? follow(row, { ...row, toolCount: row.toolCount + 1, lastTool: tool }, now)
             : row,
         ),
       )

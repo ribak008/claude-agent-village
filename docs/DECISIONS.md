@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Caminar se calcula desde un rastro
+La fila guarda lugares y horas (`trail`), no coordenadas: sirve para cualquier tema y un redibujo en cualquier momento continúa el viaje. Todo viaje dura lo mismo (1,8 s), sea largo o corto, para saber cuándo terminó sin conocer el mapa. Al llegar, el mapa muestra solo al agente sentado, sin esperar otro redibujo. Al cambiar `AgentRow`, el `shape` pasó a `agents-3`.
+
 ## 2026-12-22 — Celebrar por hora de término, no por evento
 El mapa recibe la hora y pregunta quién terminó hace menos de 8 s (`isNews`), en vez de que un evento dispare la fiesta: así cualquier redibujo muestra lo correcto y las funciones de dibujo siguen siendo puras. Los efectos van detrás de letreros, globos y etiquetas.
 
