@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Languages: `/agents-monitor lang es` puts the pane, the maps with their signs, and the toasts in Spanish; `lang en` goes back. The choice is kept across sessions.
+
 ## 0.10.1 — 2026-12-22
 
 - Pane: the version that is running, in small at the foot.

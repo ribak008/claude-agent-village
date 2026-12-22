@@ -1,5 +1,6 @@
-import type { AgentRow } from '../types'
-import { MOODS, moodOf, zoneOf, type Zone } from './places'
+import type { AgentRow, Lang, Theme } from '../types'
+import { moodOf, zoneOf, type Zone } from './places'
+import { WORDS } from './words'
 
 export type Point = readonly [x: number, y: number]
 
@@ -76,7 +77,7 @@ export const speakerOf = (front: readonly AgentRow[], walking: ReadonlyMap<Agent
 export const after = (seconds: number, svg: string) =>
   `<g display="none"><set attributeName="display" to="inline" begin="${seconds}s" fill="freeze"/>${svg}</g>`
 
-export function crowd(rows: readonly AgentRow[], zone: Zone) {
+export function crowd(rows: readonly AgentRow[], zone: Zone, lang: Lang) {
   const here = rows.filter(row => zoneOf(row) === zone)
   const { front, back } = rowsOf(here)
   const last = front[front.length - 1]
@@ -88,7 +89,7 @@ export function crowd(rows: readonly AgentRow[], zone: Zone) {
     back,
     last,
     isBusy: here.some(row => moodOf(row.status) === 'running'),
-    text: extra ? `+${extra} more here` : (last?.description ?? ''),
+    text: extra ? WORDS[lang].more(extra) : (last?.description ?? ''),
   }
 }
 
@@ -107,8 +108,13 @@ const TITLE_KEPT = 80
 const brief = (text: string) => (text.length > TITLE_KEPT ? `${text.slice(0, TITLE_KEPT - 1)}…` : text)
 
 // Kept short: a drawing has a size limit, and a description has none.
-export const tooltip = (row: AgentRow, place: string) =>
-  `<title>${escape(
-    `${brief(row.type)} · ${brief(row.description)}\n${MOODS[moodOf(row.status)].label} at the ${place.toLowerCase()} · ` +
-      `${row.toolCount} tool calls${row.lastTool ? ` · last: ${brief(row.lastTool)}` : ''}`,
-  )}</title>`
+export function tooltip(row: AgentRow, theme: Theme, lang: Lang) {
+  const { at, calls, last, moods, places } = WORDS[lang]
+  const facts = [
+    at(moods[moodOf(row.status)], places[theme][zoneOf(row)].name),
+    calls(row.toolCount),
+    ...(row.lastTool ? [last(brief(row.lastTool))] : []),
+  ]
+
+  return `<title>${escape(`${brief(row.type)} · ${brief(row.description)}\n${facts.join(' · ')}`)}</title>`
+}

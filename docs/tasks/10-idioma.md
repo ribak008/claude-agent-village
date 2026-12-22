@@ -1,6 +1,6 @@
 # 10 — Textos en español / bilingüe
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** baja
 - **Grupo:** Presentación
 
@@ -21,4 +21,6 @@ Los textos están en `THEMES` y `MOODS` (`hooks/places.ts`) y en el `ui.render` 
 - Registrar la decisión en `docs/DECISIONS.md`.
 
 ## Registro
-_(vacío)_
+- 2026-12-22: `/agents-monitor lang es|en`. Todos los textos están en `hooks/words.ts`; `places.ts` quedó con íconos y colores. En neon los letreros ya no van en el paisaje fijo: cada idioma arma los suyos la primera vez que se pide.
+- Nombres neon en español elegidos sin tildes, porque las letras de píxeles no las tienen: Datoteca, Ensamblaje, Rastreo, Cruce, Piscina, Sala de Motores, Bar de Carga.
+- No se traducen los nombres de herramientas, los tipos de agente ni sus descripciones: vienen de Claude Code.

@@ -57,6 +57,17 @@ The choice is kept for your next sessions. `/agents-monitor theme` alone says wh
 | River | Standby Pool |
 | Camp | Charge Bar |
 
+## Languages
+
+The pane speaks English, or Spanish:
+
+```
+/agents-monitor lang es
+/agents-monitor lang en
+```
+
+The choice is kept for your next sessions, like the theme.
+
 ## Install
 
 In a Claude Code terminal session:

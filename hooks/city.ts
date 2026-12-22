@@ -1,8 +1,9 @@
-import type { AgentRow } from '../types'
+import type { AgentRow, Lang } from '../types'
 import { BEHIND, FONT, HOP, STEP, after, blink, burst, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip } from './draw'
 import { MARK_LIFT, defineMarks, families, marks, type Kin } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
 import { QUIET_TAG, quietTag } from './quiet'
+import { WORDS } from './words'
 import { isCrossing, walkway, walks, type Streets, type Walk } from './walk'
 
 // The "neon" theme: the same six places as a rainy cyberpunk city, with every
@@ -354,6 +355,7 @@ const LETTERS: Record<string, string> = {
   G: '01111 10000 10011 10001 01111',
   H: '10001 10001 11111 10001 10001',
   I: '111 010 010 010 111',
+  J: '00111 00010 00010 10010 01100',
   L: '10000 10000 10000 10000 11111',
   M: '10001 11011 10101 10001 10001',
   N: '10001 11001 10101 10011 10001',
@@ -367,6 +369,8 @@ const LETTERS: Record<string, string> = {
   Y: '10001 01010 00100 00100 00100',
   ' ': '00',
 }
+
+export const hasLetters = (text: string) => [...text.toUpperCase()].every(letter => letter in LETTERS)
 
 function lettering(text: string) {
   const dots: Block[] = []
@@ -382,20 +386,21 @@ function lettering(text: string) {
   return { width: x - 1, path: trace(dots) }
 }
 
-const BOARDS = new Map<Zone, number>()
-
-// A neon sign; its count is drawn later, as agents come and go.
-function board(x: number, y: number, zone: Zone, offset: number) {
-  const { name, color } = PLACES[zone]
+// A neon sign; its count is drawn later, as agents come and go. Tells where
+// the sign ends.
+function board(x: number, y: number, zone: Zone, offset: number, lang: Lang) {
+  const { color } = PLACES[zone]
+  const { name } = WORDS[lang].places.neon[zone]
   const { width, path } = lettering(name)
   const w = width + 8
   const left = Math.round(x - w / 2)
-  BOARDS.set(zone, left + w)
   glow(left, y, w, 11, color)
   screen(left, y, w, 11, NIGHT, color)
   // A sign only dips, so it can always be read.
   const hum = cycle('opacity', '1;1;1;1;1;1;.7;1;.7;1', 2.4 + (offset % 3) * 0.4)
   add(y, 11, `<path fill="${color}" transform="translate(${left + 4} ${y + 3})" d="${path}">${hum}</path>`)
+
+  return left + w
 }
 
 const roll = dice(7)
@@ -409,7 +414,23 @@ scanPit()
 chargeBar(roll)
 trimmings(roll)
 engineRoom(roll)
-SIGNS.forEach(([x, y, zone], i) => board(x, y, zone, i))
+
+// The city with its signs in one language, built the first time it is asked.
+type Town = { scenery: readonly [string, string]; ends: ReadonlyMap<Zone, number> }
+const bare = [...scenery] as const
+const towns = new Map<Lang, Town>()
+
+function townIn(lang: Lang): Town {
+  const known = towns.get(lang)
+  if (known) return known
+  scenery[0] = bare[0]
+  scenery[1] = bare[1]
+  const ends = new Map(SIGNS.map(([x, y, zone], i) => [zone, board(x, y, zone, i, lang)] as const))
+  const town: Town = { scenery: [...scenery], ends }
+  towns.set(lang, town)
+
+  return town
+}
 
 // --- What moves ---
 
@@ -534,7 +555,7 @@ export const portrait = (row: AgentRow, index: number) =>
 const crested = (kin: Kin | undefined, x: number, y: number, used: Set<string>) =>
   marks(kin, [x + 2, y - 8], [x + 13, y - 6], used)
 
-function resident(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, signs: string) {
+function resident(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, signs: string, lang: Lang) {
   const mood = moodOf(row.status)
   const { hex } = MOODS[mood]
   // The pool's guests ride a float; the rest stand in a glow of their state.
@@ -551,7 +572,7 @@ function resident(x: number, y: number, row: AgentRow, id: string, isFresh: bool
   const body = `<g><use href="#${id}" x="${x}" y="${y}"/>${bob}</g>${isFresh && mood === 'failed' ? shortCircuit(x, y) : ''}`
 
   // The float hides the legs.
-  return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${mood === 'waiting' ? body + floor : floor + body}${signs}</g>`
+  return `<g>${tooltip(row, 'neon', lang)}${mood === 'waiting' ? body + floor : floor + body}${signs}</g>`
 }
 
 function walker(walk: Walk, row: AgentRow, id: string, signs: string) {
@@ -594,9 +615,9 @@ function caption(x: number, y: number, text: string, stripe: string) {
   )
 }
 
-function badge(y: number, zone: Zone, count: number) {
+function badge(end: number, y: number, zone: Zone, count: number) {
   if (!count) return ''
-  const x = BOARDS.get(zone)! - 3
+  const x = end - 3
   const text = count > 9 ? '9+' : `${count}`
   const width = text.length * 4 + 4
 
@@ -609,13 +630,14 @@ function badge(y: number, zone: Zone, count: number) {
 // Two drawings, north and south, as the village: a single Svg element has a
 // size limit.
 // `now` tells who has just ended.
-export function city(rows: readonly AgentRow[], now = 0): [string, string] {
+export function city(rows: readonly AgentRow[], now = 0, lang: Lang = 'en'): [string, string] {
   const walking = walks(rows, now, STREETS)
 
-  return [half(rows, 0, now, walking), half(rows, 1, now, walking)]
+  return [half(rows, 0, now, walking, lang), half(rows, 1, now, walking, lang)]
 }
 
-function half(rows: readonly AgentRow[], part: Half, now: number, walking: ReadonlyMap<AgentRow, Walk>) {
+function half(rows: readonly AgentRow[], part: Half, now: number, walking: ReadonlyMap<AgentRow, Walk>, lang: Lang) {
+  const town = townIn(lang)
   const top = TOPS[part]
   const height = HEIGHTS[part]
   const isHere = (y: number) => y >= top && y < top + height
@@ -628,11 +650,11 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
   // Over everyone, so that a crowd does not hide them.
   let tags = ''
 
-  for (const [, y, zone] of SIGNS) if (isHere(y)) badges += badge(y, zone, crowd(rows, zone).here.length)
+  for (const [, y, zone] of SIGNS) if (isHere(y)) badges += badge(town.ends.get(zone)!, y, zone, crowd(rows, zone, lang).here.length)
 
   for (const zone of Object.keys(SPOTS) as Zone[]) {
     const [x, y] = SPOTS[zone]
-    const { here, front, back, last, isBusy, text } = crowd(rows, zone)
+    const { here, front, back, last, isBusy, text } = crowd(rows, zone, lang)
     if (!last || !isHere(y)) continue
     if (isBusy) effects += BUSY[zone]?.() ?? ''
     if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now) && !walking.has(row))) effects += fireworks()
@@ -644,7 +666,7 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
       const walk = walking.get(row)
       pets.set(id, pet(index % LOOKS, mood))
       const marked = crested(kin.get(row), seat[0] - 7, seat[1], used)
-      const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now), marked)
+      const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now), marked, lang)
       actors += walk ? after(walk.seconds, body) : body
       if (!walk && row.quietSince !== undefined) tags += quietTag(seat[0] + 4, seat[1] + 2)
     }
@@ -680,6 +702,6 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="${(640 * height) / WIDTH}" viewBox="0 ${top} ${WIDTH} ${height}" shape-rendering="crispEdges">` +
-    `<defs>${defs}</defs>${scenery[part]}${traffic}${effects}${badges}${actors}${tags}${rain(part)}</svg>`
+    `<defs>${defs}</defs>${town.scenery[part]}${traffic}${effects}${badges}${actors}${tags}${rain(part)}</svg>`
   )
 }

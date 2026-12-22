@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Idioma por comando, inglés de partida
+Se elige con `/agents-monitor lang`, igual que el tema, y se recuerda. Parte en inglés, como el README, para no cambiarle el panel a quien ya lo usa. Reemplaza "textos solo en inglés". Los nombres de los temas (`village`, `neon`) son palabras del comando y no se traducen.
+
 ## 2026-12-22 — La actividad se guarda aparte de las filas
 Las herramientas abiertas van en su propio atom (`calls`), que el panel no lee al dibujar: así el final de cada herramienta no redibuja el mapa ni reinicia sus animaciones. La fila cambia solo cuando el aviso aparece o se quita (`quietSince`). Se dice "quiet", no "stuck": puede estar pensando.
 

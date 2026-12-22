@@ -1,17 +1,19 @@
-import type { AgentRow } from '../types'
+import type { AgentRow, Lang } from '../types'
+import { WORDS } from './words'
 
 // Who sent whom. An agent that sent others wears a crown, and each one it sent
 // carries a pennant, both in the family's color. An agent can have both, each
 // in its own color.
 
-// None is a state's color, so a mark is not taken for one.
+// None is a state's color, so a mark is not taken for one. Their names are in
+// `words.ts`, in the same order.
 const TEAMS = [
-  ['pink', '#ff4fa3'],
-  ['blue', '#3b82f6'],
-  ['purple', '#a855f7'],
-  ['teal', '#14b8a6'],
-  ['orange', '#f97316'],
-  ['white', '#ffffff'],
+  '#ff4fa3', // pink
+  '#3b82f6', // blue
+  '#a855f7', // purple
+  '#14b8a6', // teal
+  '#f97316', // orange
+  '#ffffff', // white
 ] as const
 
 // Each a place in TEAMS: the team it leads, and the one it is in.
@@ -64,16 +66,17 @@ export function marks(kin: Kin | undefined, [cx, cy]: readonly [number, number],
 
 export const defineMarks = (used: ReadonlySet<string>) =>
   TEAMS.map(
-    ([, color], i) =>
+    (color, i) =>
       (used.has(`crown${i}`) ? `<g id="crown${i}">${crown(color)}</g>` : '') +
       (used.has(`flag${i}`) ? `<g id="flag${i}">${pennant(color)}</g>` : ''),
   ).join('')
 
 // The same marks for the agent's card, with words for who cannot see them.
-export function crest({ leads, isIn }: Kin) {
+export function crest({ leads, isIn }: Kin, lang: Lang = 'en') {
+  const say = WORDS[lang]
   const both = leads !== undefined && isIn !== undefined
   const width = both ? 21 : 12
-  const words = [leads === undefined ? '' : `leads the ${TEAMS[leads]![0]} team`, isIn === undefined ? '' : `in the ${TEAMS[isIn]![0]} team`]
+  const words = [leads === undefined ? '' : say.leads(say.teams[leads]!), isIn === undefined ? '' : say.isIn(say.teams[isIn]!)]
 
   return {
     width: width * 2,
@@ -81,8 +84,8 @@ export function crest({ leads, isIn }: Kin) {
     alt: words.filter(Boolean).join(', '),
     source:
       `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 2}" height="26" viewBox="0 0 ${width} 13" shape-rendering="crispEdges">` +
-      (leads === undefined ? '' : `<g transform="translate(1.5 5)">${crown(TEAMS[leads]![1])}</g>`) +
-      (isIn === undefined ? '' : `<g transform="translate(${both ? 13 : 2} 2)">${pennant(TEAMS[isIn]![1])}</g>`) +
+      (leads === undefined ? '' : `<g transform="translate(1.5 5)">${crown(TEAMS[leads]!)}</g>`) +
+      (isIn === undefined ? '' : `<g transform="translate(${both ? 13 : 2} 2)">${pennant(TEAMS[isIn]!)}</g>`) +
       '</svg>',
   }
 }

@@ -15,7 +15,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 07 | [Captura o GIF en el README](docs/tasks/07-readme-captura.md) | Presentación | alta | hecha |
 | 08 | [Ícono del plugin](docs/tasks/08-icono.md) | Presentación | alta | hecha |
 | 09 | [Tests automáticos en GitHub](docs/tasks/09-ci.md) | Presentación | media | hecha |
-| 10 | [Textos en español / bilingüe](docs/tasks/10-idioma.md) | Presentación | baja | pendiente |
+| 10 | [Textos en español / bilingüe](docs/tasks/10-idioma.md) | Presentación | baja | hecha |
 | 11 | [Tema ciberpunk](docs/tasks/11-tema-neon.md) | Pueblo | alta | hecha |
 | 12 | [Probar neon en la app](docs/tasks/12-probar-neon-app.md) | Uso diario | alta | pendiente |
 | 13 | [GIF animado en el README](docs/tasks/13-readme-gif.md) | Presentación | media | hecha |
@@ -30,7 +30,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 
 1. **0.8.0, pulido:** 12 → ~~06~~ → ~~08~~.
 2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → ~~05~~ → ~~13~~.
-3. **Después, uso diario:** ~~16~~ → 10 → 17 → 18 → 19.
+3. **Después, uso diario:** ~~16~~ → ~~10~~ → 17 → 18 → 19.
 
 ## Cómo trabajar una tarea
 

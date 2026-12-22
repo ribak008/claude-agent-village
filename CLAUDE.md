@@ -14,11 +14,12 @@ A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as
 - `hooks/register.tsx` — the hooks module: keeps the roster in the `agents` atom, opens the pane, registers `/agents-monitor`, and renders the pane (summary header, map, agent cards).
 - `hooks/village.ts` — draws the map as two SVG strings (north and south halves).
 - `hooks/city.ts` — the `neon` theme's map, drawn all in code, and `portrait()`, the pet on each card.
+- `hooks/words.ts` — every word the pane, maps and toasts say, in each language, the names of the places too. No text elsewhere.
 - `hooks/walk.ts` — walks between places: the trail a row keeps, and the way left at a given moment. Each theme gives its roads as `STREETS`.
 - `hooks/family.ts` — who sent whom: the crown and pennant on the map, and the same mark for the cards.
 - `hooks/quiet.ts` — which agents have gone quiet, from the `calls` atom (open tool calls; never read it while drawing), and their tag.
 - `hooks/draw.ts` — what both maps share: SVG helpers, who gets a seat, bubble and tooltip text.
-- `hooks/places.ts` — the single source of truth for themes, places (zones) and states (moods): names, icons, colors, and which tool sends an agent where. Map and list both read it.
+- `hooks/places.ts` — the single source of truth for themes, places (zones) and states (moods): icons, colors, and which tool sends an agent where. Map and list both read it.
 - `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand: change the map art with `scripts/map.ts`.
 - `scripts/map.ts` — pixel tools for the map art: decode a half to a pixel grid and back, find, move and mend decorations. `bun scripts/map.ts check | render <dir> [grid] | free <dir> | flowers`.
 - `scripts/screenshot.ts` — draws the village with sample subagents and saves `docs/images/village.png` and `neon.png` for the README (`bun scripts/screenshot.ts`, needs Playwright). Rerun it when a map changes.
@@ -47,7 +48,7 @@ Run both before committing. GitHub runs them too on every push and pull request 
 
 ## Themes
 
-- A theme is an entry in `THEMES` (`places.ts`) plus a function `(rows, now) => [north, south]`, picked in `register.tsx`. `tall` in its entry must match the halves it draws. The rules for the map hold for every theme.
+- A theme is an entry in `THEMES` (`places.ts`) plus a function `(rows, now, lang) => [north, south]`, picked in `register.tsx`. `tall` in its entry must match the halves it draws. Its places are named in `words.ts`. The rules for the map hold for every theme.
 - In `city.ts` the scenery is built once, at load: anything random goes through `dice()` so it stays the same between redraws.
 
 ## Pane

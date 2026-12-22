@@ -1,9 +1,10 @@
-import type { AgentRow } from '../types'
+import type { AgentRow, Lang } from '../types'
 import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
 import { BEHIND, FONT, HOP, STEP, after, blink, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip, type Point } from './draw'
 import { MARK_LIFT, defineMarks, families, marks } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
 import { QUIET_TAG, quietTag } from './quiet'
+import { WORDS } from './words'
 import { isCrossing, walks, walkway, type Streets, type Walk } from './walk'
 
 export { zoneOf, type Zone }
@@ -157,8 +158,9 @@ function label(x: number, y: number, text: string, fill: string, ink: string, st
 }
 
 // A wooden sign, with a badge for how many agents are there now.
-function sign(x: number, y: number, zone: Zone, count: number) {
-  const { name, color } = PLACES[zone]
+function sign(x: number, y: number, zone: Zone, count: number, lang: Lang) {
+  const { color } = PLACES[zone]
+  const { name } = WORDS[lang].places.village[zone]
   const width = name.length * 4.3 + 8
   const badge = count
     ? `<circle cx="${x + width / 2 + 2}" cy="${y + 1}" r="4.5" fill="${color}" stroke="#fff" stroke-width="1"/>` +
@@ -205,22 +207,22 @@ const confetti = () =>
 const CROWDED = 122_880
 
 // `now` tells who has just ended.
-export function village(rows: readonly AgentRow[], now = 0): [string, string] {
+export function village(rows: readonly AgentRow[], now = 0, lang: Lang = 'en'): [string, string] {
   const walking = walks(rows, now, STREETS)
 
   // One Svg element holds 131072 bytes. With a great crowd on the move the
   // strolling townsfolk, the heaviest thing that is only there for show, stay
   // home so that every agent fits.
   const fit = (part: 0 | 1) => {
-    const full = half(rows, part, now, walking, true)
+    const full = half(rows, part, now, walking, true, lang)
 
-    return new TextEncoder().encode(full).length > CROWDED ? half(rows, part, now, walking, false) : full
+    return new TextEncoder().encode(full).length > CROWDED ? half(rows, part, now, walking, false, lang) : full
   }
 
   return [fit(0), fit(1)]
 }
 
-function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: ReadonlyMap<AgentRow, Walk>, hasStrollers: boolean) {
+function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: ReadonlyMap<AgentRow, Walk>, hasStrollers: boolean, lang: Lang) {
   const top = part * 224
   const isHere = (y: number) => y >= top && y < top + 224
   let actors = ''
@@ -239,7 +241,7 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
 
     return (
       // Nobody can point at one on the move, so its tooltip waits.
-      (walk ? walkway(walk, x, y) : `<g>${tooltip(row, PLACES[zoneOf(row)].name)}`) +
+      (walk ? walkway(walk, x, y) : `<g>${tooltip(row, 'village', lang)}`) +
       `${worker(x, y, row, `w${who}`, isNews(row, now), walk !== undefined)}` +
       `${marks(kin.get(row), [x + 3, y - 5], [x + 14, y - 7], used)}</g>`
     )
@@ -247,7 +249,7 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
 
   for (const zone of Object.keys(SPOTS) as Zone[]) {
     const [x, y] = SPOTS[zone]
-    const { here, front, back, last, isBusy, text } = crowd(rows, zone)
+    const { here, front, back, last, isBusy, text } = crowd(rows, zone, lang)
     if (!last || !isHere(y)) continue
     if (isBusy) effects += BUSY[zone]?.() ?? ''
     if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now) && !walking.has(row))) effects += confetti()
@@ -286,7 +288,7 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
     folk.map(i => define(`f${i}-left`, steps(FOLK[i]!.left)) + define(`f${i}-right`, steps(FOLK[i]!.right))).join('') +
     animals.map(name => define(name, ANIMALS[name])).join('')
   const signs = SIGNS.filter(([, y]) => isHere(y))
-    .map(([x, y, zone]) => sign(x, y, zone, counts.get(zone) ?? 0))
+    .map(([x, y, zone]) => sign(x, y, zone, counts.get(zone) ?? 0, lang))
     .join('')
   const scene = (part === 0 ? NORTH + northLife() : SOUTH + southLife()) + (hasStrollers ? STROLLS[part]!() : '') + effects + signs + actors + tags
 

@@ -2,34 +2,34 @@ import type { AgentRow, Theme, Zone } from '../types'
 
 export type { Zone }
 
-type Places = Record<Zone, { name: string; icon: string; doing: string; color: string }>
+type Places = Record<Zone, { icon: string; color: string }>
 
 // What each place means, in each theme. The map and the list read the same
-// table, so a place has one name, one icon and one color everywhere.
+// table, so a place has one icon and one color everywhere. Its name is in `words.ts`.
 const VILLAGE: Places = {
-  library: { name: 'Library', icon: '📚', doing: 'reading', color: '#c0392b' },
-  workshop: { name: 'Workshop', icon: '🔨', doing: 'building', color: '#2e7d5b' },
-  mine: { name: 'Mine', icon: '⛏', doing: 'searching', color: '#8a5a2b' },
-  square: { name: 'Crossroads', icon: '🧭', doing: 'working', color: '#6b5bd2' },
-  pond: { name: 'River', icon: '💤', doing: 'waiting', color: '#2b8fbd' },
-  forge: { name: 'Forge', icon: '⚒️', doing: 'running commands', color: '#b5452c' },
-  campfire: { name: 'Camp', icon: '🔥', doing: 'resting', color: '#e07b24' },
+  library: { icon: '📚', color: '#c0392b' },
+  workshop: { icon: '🔨', color: '#2e7d5b' },
+  mine: { icon: '⛏', color: '#8a5a2b' },
+  square: { icon: '🧭', color: '#6b5bd2' },
+  pond: { icon: '💤', color: '#2b8fbd' },
+  forge: { icon: '⚒️', color: '#b5452c' },
+  campfire: { icon: '🔥', color: '#e07b24' },
 }
 
 const NEON: Places = {
-  library: { name: 'Data Vault', icon: '💾', doing: 'reading', color: '#22e6ff' },
-  workshop: { name: 'Fab Lab', icon: '🦾', doing: 'building', color: '#ff3ec8' },
-  mine: { name: 'Scan Pit', icon: '📡', doing: 'searching', color: '#4dfca0' },
-  square: { name: 'Crossing', icon: '🚦', doing: 'working', color: '#b9a4ff' },
-  pond: { name: 'Standby Pool', icon: '💤', doing: 'waiting', color: '#6cc0ff' },
-  forge: { name: 'Engine Room', icon: '⚙️', doing: 'running commands', color: '#ffd84d' },
-  campfire: { name: 'Charge Bar', icon: '🔋', doing: 'resting', color: '#ff8a3d' },
+  library: { icon: '💾', color: '#22e6ff' },
+  workshop: { icon: '🦾', color: '#ff3ec8' },
+  mine: { icon: '📡', color: '#4dfca0' },
+  square: { icon: '🚦', color: '#b9a4ff' },
+  pond: { icon: '💤', color: '#6cc0ff' },
+  forge: { icon: '⚙️', color: '#ffd84d' },
+  campfire: { icon: '🔋', color: '#ff8a3d' },
 }
 
 // `tall` is the height of each half of the map, north and south, for a width of 1.
-export const THEMES: Record<Theme, { land: string; clear: string; tall: readonly [number, number]; places: Places }> = {
-  village: { land: 'village', clear: 'Clear camp', tall: [0.7, 0.7], places: VILLAGE },
-  neon: { land: 'city', clear: 'Clear Charge Bar', tall: [0.7, 1], places: NEON },
+export const THEMES: Record<Theme, { tall: readonly [number, number]; places: Places }> = {
+  village: { tall: [0.7, 0.7], places: VILLAGE },
+  neon: { tall: [0.7, 1], places: NEON },
 }
 
 export const isTheme = (value: unknown): value is Theme =>
@@ -58,11 +58,11 @@ export function moodOf(status: string): Mood {
 }
 
 // `ink` is a theme key for the pane, `hex` the same idea drawn on the map.
-export const MOODS: Record<Mood, { label: string; mark: string; ink: string; hex: string }> = {
-  running: { label: 'working', mark: '●', ink: 'claude', hex: '#4ade80' },
-  waiting: { label: 'waiting', mark: '◐', ink: 'warning', hex: '#fbbf24' },
-  done: { label: 'done', mark: '✓', ink: 'success', hex: '#9ca3af' },
-  failed: { label: 'failed', mark: '✕', ink: 'error', hex: '#ef4444' },
+export const MOODS: Record<Mood, { mark: string; ink: string; hex: string }> = {
+  running: { mark: '●', ink: 'claude', hex: '#4ade80' },
+  waiting: { mark: '◐', ink: 'warning', hex: '#fbbf24' },
+  done: { mark: '✓', ink: 'success', hex: '#9ca3af' },
+  failed: { mark: '✕', ink: 'error', hex: '#ef4444' },
 }
 
 export function zoneOf({ status, lastTool }: AgentRow): Zone {

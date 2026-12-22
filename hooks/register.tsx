@@ -1,13 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
-import type { AgentRow, Theme } from '../types'
+import type { AgentRow, Lang, Theme } from '../types'
 import { city, portrait } from './city'
 import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
 import { crest, families } from './family'
 import { count, listen } from './quiet'
 import { village } from './village'
 import { follow } from './walk'
+import { WORDS, isLang } from './words'
 
 const PANE = 'agent-monitor'
 const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
@@ -20,8 +21,8 @@ const calls = atom({ plugin: 'agent-monitor', key: 'calls' } as const, {})
 // ends, so without this the next refresh would bring it back.
 const cleared = atom({ plugin: 'agent-monitor', key: 'cleared' } as const, [])
 const CLEARED_KEPT = 200
-// The look of the pane. The atom redraws it; the store keeps the choice for
-// the next sessions.
+// The look of the pane, and its language below. The atom redraws it; the store
+// keeps the choice for the next sessions.
 const theme = atom({ plugin: 'agent-monitor', key: 'theme' } as const, 'village')
 
 const isOver = (status: string) => ['completed', 'failed', 'killed'].includes(status)
@@ -74,7 +75,8 @@ async function refresh($: EngineInterface) {
 
       return next
     })
-    for (const row of ended) $.ui.toast(farewell(row))
+    const spoken = await read($, lang)
+    for (const row of ended) $.ui.toast(farewell(row, spoken))
   }
 }
 
@@ -95,12 +97,11 @@ function endings(before: readonly AgentRow[], after: readonly AgentRow[]) {
   return after.filter(row => wasLive.has(row.id) && isOver(row.status))
 }
 
-function farewell(row: AgentRow) {
+function farewell(row: AgentRow, spoken: Lang) {
   const mood = moodOf(row.status)
-  const verb = mood === 'failed' ? 'failed' : 'finished'
-  const time = row.startedAt === undefined ? '' : ` in ${formatDuration((row.endedAt ?? row.startedAt) - row.startedAt)}`
+  const time = row.startedAt === undefined ? undefined : formatDuration((row.endedAt ?? row.startedAt) - row.startedAt)
 
-  return `${MOODS[mood].mark} ${row.type} ${verb}: ${row.description}${time}`
+  return `${MOODS[mood].mark} ${WORDS[spoken].ended(row.type, row.description, mood === 'failed', time)}`
 }
 
 const TICK_MS = 2000
@@ -115,6 +116,8 @@ async function tick($: EngineInterface) {
     !isOver(row.status) || (row.endedAt !== undefined && now - row.endedAt < NEWS_MS + 2 * TICK_MS)
   if ((await read($, agents)).some(isMoving)) $.ui.invalidate('ui.render')
 }
+
+const lang = atom({ plugin: 'agent-monitor', key: 'lang' } as const, 'en')
 
 // The version that was loaded, for the foot of the pane; blank if it cannot be
 // told. Read once at the start: after an update the folder may hold a newer
@@ -131,15 +134,17 @@ async function ownVersion($: EngineInterface) {
   }
 }
 
-// Answers `/agents-monitor theme [name]`.
-async function pickTheme($: EngineInterface, name: string) {
-  const names = Object.keys(THEMES).join(', ')
-  if (!name) return `Theme: ${await read($, theme)}. Available: ${names}.`
-  if (!isTheme(name)) return `No theme called "${name}". Available: ${names}.`
-  await update($, theme, () => name)
-  await $.store.set('theme', name)
+// Answers `/agents-monitor theme [name]` and `/agents-monitor lang [name]`.
+async function choose($: EngineInterface, option: 'theme' | 'lang', name: string) {
+  const all = Object.keys(option === 'theme' ? THEMES : WORDS).join(', ')
+  const say = async () => WORDS[await read($, lang)].options[option]
+  if (!name) return (await say()).now(await (option === 'theme' ? read($, theme) : read($, lang)), all)
+  if (option === 'theme' && isTheme(name)) await update($, theme, () => name)
+  else if (option === 'lang' && isLang(name)) await update($, lang, () => name)
+  else return (await say()).none(name, all)
+  await $.store.set(option, name)
 
-  return `Theme set to ${name}.`
+  return (await say()).set(name)
 }
 
 const RANK: Record<Mood, number> = { running: 0, waiting: 1, failed: 2, done: 3 }
@@ -158,12 +163,15 @@ export const register: Register = on => {
     await update($, version, () => own)
     const saved = await $.store.get('theme')
     if (isTheme(saved)) await update($, theme, (): Theme => saved)
+    const spoken = await $.store.get('lang')
+    if (isLang(spoken)) await update($, lang, (): Lang => spoken)
+    const { about, title } = WORDS[await read($, lang)]
     await $.command.register({
       name: 'agents-monitor',
-      description: 'Show the subagents of this session in a pane, or change its theme',
-      argumentHint: 'theme village|neon',
+      description: about,
+      argumentHint: 'theme village|neon · lang en|es',
     })
-    void $.ui.open({ id: PANE, title: 'Subagents' })
+    void $.ui.open({ id: PANE, title })
     // Catches status changes no event reports, such as a killed agent.
     $.clock.every(TICK_MS, () => void tick($))
 
@@ -172,11 +180,12 @@ export const register: Register = on => {
 
   on('command.run', { command: 'agents-monitor' }, async ($, e) => {
     const [word, name = ''] = e.args.trim().toLowerCase().split(/\s+/)
-    const answer = word === 'theme' ? await pickTheme($, name) : 'Subagents pane opened.'
+    const answer = word === 'theme' || word === 'lang' ? await choose($, word, name) : undefined
+    const { opened, title } = WORDS[await read($, lang)]
     await refresh($)
-    await $.ui.open({ id: PANE, title: 'Subagents' })
+    await $.ui.open({ id: PANE, title })
 
-    return { text: answer }
+    return { text: answer ?? opened }
   })
 
   on('agent.spawn', async ($, e, next) => {
@@ -229,7 +238,9 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const look = await read($, theme)
     const own = await read($, version)
-    const { land, clear, tall, places } = THEMES[look]
+    const { tall, places } = THEMES[look]
+    const spoken = await read($, lang)
+    const say = WORDS[spoken]
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
     // What stands for an agent on the map, for its card to show too.
@@ -241,12 +252,12 @@ export const register: Register = on => {
       const width = Math.min(640, Math.max(320, e.props.bodyColumns * 8))
       map = (
         <Box flexDirection="column">
-          {(look === 'neon' ? city : village)(rows, now).map((source, i) => (
+          {(look === 'neon' ? city : village)(rows, now, spoken).map((source, i) => (
             <Svg
               source={source}
               width={width}
               height={Math.round(width * tall[i]!)}
-              alt={`${i === 0 ? 'North' : 'South'} half of the ${land} of ${rows.length} subagents`}
+              alt={say.map(look, i === 0 ? 'north' : 'south', rows.length)}
               isInteractive
             />
           ))}
@@ -256,13 +267,13 @@ export const register: Register = on => {
       const mark = (row: AgentRow) => {
         const one = kin.get(row)
 
-        return one ? <Svg {...crest(one)} /> : null
+        return one ? <Svg {...crest(one, spoken)} /> : null
       }
       face = mark
       if (look === 'neon') {
         face = row => (
           <Box flexDirection="row" alignItems="center" flexShrink={0}>
-          <Svg source={portrait(row, rows.indexOf(row))} width={42} height={39} alt={`${MOODS[moodOf(row.status)].label} pet`} />
+            <Svg source={portrait(row, rows.indexOf(row))} width={42} height={39} alt={say.pet(say.moods[moodOf(row.status)])} />
             {mark(row)}
           </Box>
         )
@@ -282,20 +293,20 @@ export const register: Register = on => {
                 .filter(mood => tally(mood) > 0)
                 .map(mood => (
                   <Text key={`tally-${mood}`} color={MOODS[mood].ink}>
-                    {MOODS[mood].mark} {tally(mood)} {MOODS[mood].label}
+                    {MOODS[mood].mark} {tally(mood)} {say.moods[mood]}
                   </Text>
                 ))}
             </Box>
             <Progress
-              label="Subagents finished"
+              label={say.progress}
               value={finished}
               max={rows.length}
-              valueText={`${finished} of ${rows.length} finished`}
+              valueText={say.finishedOf(finished, rows.length)}
             />
             {finished > 0 && (
               <Box flexDirection="row">
                 <Button key="clear-camp" onPress={() => clearCamp($)}>
-                  {clear}
+                  {say.clear[look]}
                 </Button>
               </Box>
             )}
@@ -304,21 +315,21 @@ export const register: Register = on => {
         {map}
         {rows.length === 0 && (
           <Box flexDirection="column">
-            <Text dimColor>No subagents yet.</Text>
-            <Text dimColor>The {land} is quiet. Ask Claude to launch some subagents to watch it fill up.</Text>
+            <Text dimColor>{say.none}</Text>
+            <Text dimColor>{say.calm[look]}</Text>
           </Box>
         )}
         {ordered(rows).map(row => {
           const mood = moodOf(row.status)
-          const place = places[zoneOf(row)]
+          const place = { ...places[zoneOf(row)], ...say.places[look][zoneOf(row)] }
           const isDone = mood === 'done' || mood === 'failed'
           const ink = row.quietSince === undefined ? MOODS[mood].ink : 'warning'
           const doing =
             row.quietSince !== undefined
-              ? `quiet for ${formatDuration(now - row.quietSince)}`
+              ? say.quiet(formatDuration(now - row.quietSince))
               : mood === 'running'
                 ? place.doing
-                : MOODS[mood].label
+                : say.moods[mood]
           const time =
             row.startedAt === undefined ? '' : `${formatDuration((row.endedAt ?? now) - row.startedAt)} · `
 
@@ -341,12 +352,12 @@ export const register: Register = on => {
                 <Text dimColor>
                   {place.icon} {place.name} · {doing} ·{' '}
                   {time}
-                  {row.toolCount} tool {row.toolCount === 1 ? 'call' : 'calls'}
-                  {row.lastTool ? ` · last: ${row.lastTool}` : ''}
+                  {say.calls(row.toolCount)}
+                  {row.lastTool ? ` · ${say.last(row.lastTool)}` : ''}
                 </Text>
               </Box>
               <Button key={`view-${row.id}`} onPress={() => $.ui.view({ agentId: row.id })}>
-                View
+                {say.view}
               </Button>
             </Box>
           )

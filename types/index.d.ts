@@ -26,8 +26,11 @@ export type Calls = Record<string, { open: number; at: number }>
 /** How the pane looks, chosen with `/agents-monitor theme <name>`. */
 export type Theme = 'village' | 'neon'
 
+/** What the pane speaks, chosen with `/agents-monitor lang <name>`. */
+export type Lang = 'en' | 'es'
+
 declare module 'claude-code' {
   interface PluginState {
-    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; theme: Theme; version: string }
+    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; theme: Theme; lang: Lang; version: string }
   }
 }
