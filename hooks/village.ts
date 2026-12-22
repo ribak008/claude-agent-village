@@ -257,7 +257,7 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
     const walk = walking.get(speaker)
     const mood = moodOf(speaker.status)
     const seatX = x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP
-    const lift = (back.length ? back : [speaker]).some(row => kin.has(row)) ? MARK_LIFT : 0
+    const lift = (back.length ? back : front).some(row => kin.has(row)) ? MARK_LIFT : 0
     const speech =
       bubble(seatX + 8, y - 11 - lift - (back.length ? BEHIND : 0), thought(speaker), INK[mood], mood === 'running') +
       label(x + 8, y + 19, speaker === last ? text : speaker.description, '#fff', '#222', MOODS[mood].hex)

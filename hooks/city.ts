@@ -648,7 +648,7 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
     // head. If all are still on their way, the last one speaks when it arrives.
     const speaker = speakerOf(front, walking) ?? last
     const walk = walking.get(speaker)
-    const lift = (back.length ? back : [speaker]).some(row => kin.has(row)) ? MARK_LIFT : 0
+    const lift = (back.length ? back : front).some(row => kin.has(row)) ? MARK_LIFT : 0
     const speech =
       bubble(x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP, y - 14 - lift - (back.length ? BEHIND : 0), speaker) +
       caption(x, y + 13, speaker === last ? text : speaker.description, MOODS[moodOf(speaker.status)].hex)
