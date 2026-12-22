@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-22
+
 - Docs: the README shows both themes in motion; `scripts/film.ts` films them.
 - Map and cards: families show. A subagent that sent others wears a crown, and those it sent carry a pennant, in the family's color; its card has the same mark.
 - Map: subagents that run shell commands have a place of their own, the Forge in the village and the Engine Room in the neon city, which grew south to fit it. The crossroads keep every other tool.
