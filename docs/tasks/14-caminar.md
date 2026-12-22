@@ -1,0 +1,28 @@
+# 14 — Caminar entre lugares
+
+- **Estado:** pendiente
+- **Prioridad:** alta
+- **Grupo:** Pueblo
+
+## Objetivo
+Que un agente vaya caminando de un lugar a otro cuando cambia de herramienta, en vez de aparecer de golpe.
+
+## Dificultad
+El mapa se redibuja en cada llamada a herramienta y las animaciones reinician (ver `docs/DECISIONS.md`). Un viaje largo volvería a empezar una y otra vez.
+
+## Idea
+- Guardar en la fila el lugar anterior y cuándo cambió (`movedFrom`, `movedAt`). Si cambia la forma de `AgentRow`, subir el `shape`.
+- Dibujar el viaje desde el punto donde va según la hora, así un redibujo lo continúa en vez de reiniciarlo.
+- Viajes cortos (1 a 2 s) por los caminos. El mapa son dos SVG: un viaje de norte a sur se dibuja en los dos.
+
+## Primer paso
+Un prototipo solo en neon, para decidir si se ve bien antes de hacerlo en los dos temas.
+
+## Criterios de aceptación
+- Un redibujo a mitad de camino no devuelve al agente al inicio.
+- Si cambia de lugar en pleno viaje, no salta.
+- Al llegar ocupa su asiento, con hasta 7 por lugar.
+- Funciona en los dos temas; tamaño dentro del límite.
+
+## Registro
+_(vacío)_
