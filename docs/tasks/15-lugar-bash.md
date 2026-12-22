@@ -1,6 +1,6 @@
 # 15 — Un lugar para Bash
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** media
 - **Grupo:** Pueblo
 
@@ -20,4 +20,5 @@ Bash es de las herramientas más usadas y hoy cae en el cruce con "cualquier otr
 - Caben 7, tests actualizados y tabla del README al día.
 
 ## Registro
-_(vacío)_
+- 2026-12-22: zona `forge`. Pueblo: Forge, delante del horno que ya estaba dibujado abajo a la derecha, sin arte nuevo. Neon: Engine Room, una franja nueva de 72 px al sur; el usuario prefirió alargar la ciudad a quitarle terreno al Charge Bar.
+- Con los siete lugares llenos, todos caminando y descripciones larguísimas, el pueblo queda en 124 KB y 117 KB (límite 131072 bytes). El norte ya no admite otro lugar sin compactar más.

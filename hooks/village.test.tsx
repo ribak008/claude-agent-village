@@ -16,7 +16,9 @@ test('the place says what the agent is doing', () => {
   expect(zoneOf(row({ lastTool: 'Read' }))).toBe('library')
   expect(zoneOf(row({ lastTool: 'Edit' }))).toBe('workshop')
   expect(zoneOf(row({ lastTool: 'Grep' }))).toBe('mine')
-  expect(zoneOf(row({ lastTool: 'Bash' }))).toBe('square')
+  expect(zoneOf(row({ lastTool: 'Bash' }))).toBe('forge')
+  expect(zoneOf(row({ lastTool: 'Skill' }))).toBe('square')
+  expect(zoneOf(row({}))).toBe('square')
   expect(zoneOf(row({ status: 'waiting', lastTool: 'Read' }))).toBe('pond')
   expect(zoneOf(row({ status: 'completed', lastTool: 'Read' }))).toBe('campfire')
 })
@@ -94,7 +96,7 @@ test('the village is pure vector, since a pane strips embedded images', () => {
 })
 
 test('each half stays within the limit with every place full', () => {
-  const tools = ['Read', 'Edit', 'Grep', 'Bash']
+  const tools = ['Read', 'Edit', 'Grep', 'Bash', 'Skill']
   const seven = [0, 1, 2, 3, 4, 5, 6]
   const full = [
     ...tools.flatMap(lastTool => seven.map(i => row({ id: lastTool + i, lastTool }))),

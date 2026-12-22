@@ -16,6 +16,7 @@ const SPOTS: Record<Zone, readonly [number, number]> = {
   pond: [112, 182],
   mine: [72, 308],
   campfire: [222, 280],
+  forge: [240, 410],
 }
 
 // The roads, for a villager's top left corner: the trunk is the path from the
@@ -23,7 +24,7 @@ const SPOTS: Record<Zone, readonly [number, number]> = {
 const STREETS: Streets = {
   trunk: 152,
   spots: SPOTS,
-  lanes: { library: 124, workshop: 124, square: 118, pond: 182, mine: 331, campfire: 280 },
+  lanes: { library: 124, workshop: 124, square: 118, pond: 182, mine: 331, campfire: 280, forge: 410 },
 }
 
 const SIGNS: readonly (readonly [number, number, Zone])[] = [
@@ -32,6 +33,7 @@ const SIGNS: readonly (readonly [number, number, Zone])[] = [
   [48, 184, 'pond'],
   [48, 264, 'mine'],
   [264, 248, 'campfire'],
+  [280, 372, 'forge'],
 ]
 
 // Frames are defined once and shown one at a time, `order` telling when.
@@ -166,6 +168,10 @@ const BUSY: Partial<Record<Zone, () => string>> = {
     rise(218, 54, 4, '#e6e6e6', 2.4, 0) +
     rise(221, 54, 3, '#f4f4f4', 2.4, 1.2) +
     [0, 1, 2, 3].map(i => blink(226 + (i % 2) * 5, 80 + (i >> 1) * 4, '#ffe25a', 0.6, i)).join(''),
+  forge: () =>
+    rise(272, 364, 4, '#5a5a5a', 2, 0) +
+    rise(284, 364, 3, '#8a8a8a', 2, 0.7) +
+    [0, 1, 2, 3].map(i => blink(274 + (i % 2) * 9, 402 + (i >> 1) * 5, '#ffb52e', 0.6, i)).join(''),
   library: () => rise(100, 58, 3, '#ffffff', 3, 0) + rise(106, 60, 2, '#fff6c0', 3, 1.5),
   mine: () => rise(34, 308, 3, '#d9c4a3', 1.8, 0) + rise(44, 308, 3, '#c9b291', 1.8, 0.9),
   square: () => rise(146, 132, 2, '#f0dcb4', 1.4, 0) + rise(170, 132, 2, '#f0dcb4', 1.4, 0.7),

@@ -4,7 +4,7 @@
 
 A Claude Code mod that shows your session's subagents as workers in an animated pixel-art village.
 
-![The village with subagents at work: reading in the library, editing in the workshop, searching in the mine, one waiting by the river and three finished at the camp](docs/images/village.png)
+![The village with subagents at work: reading in the library, editing in the workshop, searching in the mine, running commands at the forge, one waiting by the river and three finished at the camp](docs/images/village.png)
 
 ## What you see
 
@@ -15,6 +15,7 @@ Each subagent is a character. Where it stands tells you what it is doing:
 | Library | reading or browsing the web |
 | Workshop | editing or writing files |
 | Mine | searching |
+| Forge | running commands |
 | Crossroads | using any other tool |
 | River | waiting or idle |
 | Camp | finished |
@@ -27,7 +28,7 @@ Above the map, a header counts the subagents in each state with a bar of how man
 
 The village has a second look: **neon**, a rainy cyberpunk city where every subagent is a little Claude pet with its own street gear.
 
-![The neon city with Claude pets at work: reading in the Data Vault, editing in the Fab Lab, searching in the Scan Pit, one afloat in the Standby Pool and three plugged in at the Charge Bar](docs/images/neon.png)
+![The neon city with Claude pets at work: reading in the Data Vault, editing in the Fab Lab, searching in the Scan Pit, running commands in the Engine Room, one afloat in the Standby Pool and three plugged in at the Charge Bar](docs/images/neon.png)
 
 ```
 /agents-monitor theme neon
@@ -41,6 +42,7 @@ The choice is kept for your next sessions. `/agents-monitor theme` alone says wh
 | Library | Data Vault |
 | Workshop | Fab Lab |
 | Mine | Scan Pit |
+| Forge | Engine Room |
 | Crossroads | Crossing |
 | River | Standby Pool |
 | Camp | Charge Bar |

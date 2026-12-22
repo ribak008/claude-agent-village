@@ -25,12 +25,12 @@ const PANE = {
 
 test('each half of the city stays within the limit with every place full', () => {
   const kinds = [
-    ...['Read', 'Edit', 'Grep', 'Bash'].map(lastTool => ({ lastTool })),
+    ...['Read', 'Edit', 'Grep', 'Bash', 'Skill'].map(lastTool => ({ lastTool })),
     ...['waiting', 'completed'].map(status => ({ status })),
   ]
   const full = kinds.flatMap((kind, k) => [0, 1, 2, 3, 4, 5, 6].map(i => row({ id: `${k}-${i}`, ...kind })))
   for (const svg of city(full)) expect(svg.length < 131072).toBe(true)
-  expect((city(full).join('').match(/<title>/g) ?? []).length).toBe(42)
+  expect((city(full).join('').match(/<title>/g) ?? []).length).toBe(49)
 })
 
 test('the city is pure vector and escapes what agents say', () => {
@@ -74,6 +74,14 @@ test('the theme command changes the pane, and the choice is kept', async ($, on)
   // The two halves of the map, and the pet on the card.
   expect(await look()).toEqual(['🚦 Crossing', 3])
   expect(kept).toEqual(['neon'])
+  const ui = await $.ui.mount(PANE)
+  const maps = (await ui.findAll({ type: 'Svg' })).slice(0, 2)
+  // Each half is given the shape it is drawn in.
+  for (const { props } of maps) {
+    const [, , w, h] = /viewBox="([^"]*)"/.exec(`${props.source}`)![1]!.split(' ').map(Number)
+    expect(Math.abs(Number(props.height) / Number(props.width) - h! / w!) < 0.01).toBe(true)
+  }
+  await ui.unmount()
   expect(await say('theme pirate')).toBe('No theme called "pirate". Available: village, neon.')
   expect(await say('theme')).toBe('Theme: neon. Available: village, neon.')
   expect(await say('theme village')).toBe('Theme set to village.')

@@ -16,9 +16,9 @@ const row = (over: Partial<AgentRow>): AgentRow => ({
 })
 
 const spots: Streets['spots'] = {
-  library: [50, 100], workshop: [190, 100], square: [120, 140], pond: [50, 200], mine: [50, 300], campfire: [190, 290],
+  library: [50, 100], workshop: [190, 100], square: [120, 140], pond: [50, 200], mine: [50, 300], campfire: [190, 290], forge: [230, 380],
 }
-const lanes: Streets['lanes'] = { library: 120, workshop: 120, square: 140, pond: 200, mine: 300, campfire: 290 }
+const lanes: Streets['lanes'] = { library: 120, workshop: 120, square: 140, pond: 200, mine: 300, campfire: 290, forge: 380 }
 const streets: Streets = { trunk: 120, spots, lanes }
 
 const START = 10_000
@@ -48,7 +48,7 @@ test('a walk goes on from where it is, however often it is drawn', () => {
 })
 
 test('turning on the way, at any point and more than once, never jumps', () => {
-  const tools = ['Read', 'Edit', 'Grep', 'Bash']
+  const tools = ['Read', 'Edit', 'Grep', 'Bash', 'Skill']
   for (const a of tools)
     for (const b of tools)
       for (const c of tools)
@@ -101,15 +101,15 @@ test('the one already in a place speaks for it while another arrives', () => {
 
 test('each half stays within the limit in bytes, with everyone walking and long names', () => {
   const kinds: Partial<AgentRow>[] = [
-    ...['Read', 'Edit', 'Grep', 'Bash'].map(lastTool => ({ lastTool })),
+    ...['Read', 'Edit', 'Grep', 'Bash', 'Skill'].map(lastTool => ({ lastTool })),
     { status: 'waiting' },
     { status: 'completed' },
   ]
   // Seven for every place, all of them coming from each of the other places.
-  for (const shift of [0, 1, 2, 3, 4, 5]) {
+  for (const shift of [0, 1, 2, 3, 4, 5, 6]) {
     const all = kinds.flatMap((kind, k) =>
       [0, 1, 2, 3, 4, 5, 6].map(i =>
-        go(row({ id: `${k}-${i}`, description: '日本'.repeat(200), ...kinds[(k + shift) % 6] }), { status: 'running', ...kind }, START),
+        go(row({ id: `${k}-${i}`, description: '日本'.repeat(200), ...kinds[(k + shift) % 7] }), { status: 'running', ...kind }, START),
       ),
     )
     for (const draw of [city, village])

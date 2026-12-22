@@ -34,6 +34,7 @@ const rows: AgentRow[] = [
   agent('general-purpose', 'Refactor the session store', 'running', 'Edit'),
   agent('general-purpose', 'Write unit tests', 'running', 'Write'),
   agent('general-purpose', 'Run the test suite', 'running', 'Bash'),
+  agent('general-purpose', 'Follow the checklist', 'running', 'Skill'),
   agent('Plan', 'Await review', 'waiting', 'Read'),
   agent('Explore', 'Check the changelog', 'completed', 'Read'),
   agent('general-purpose', 'Fix the flaky test', 'failed', 'Bash'),

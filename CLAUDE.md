@@ -44,7 +44,7 @@ Run both before committing. GitHub runs them too on every push and pull request 
 
 ## Themes
 
-- A theme is an entry in `THEMES` (`places.ts`) plus a function `(rows, now) => [north, south]`, picked in `register.tsx`. The rules for the map hold for every theme.
+- A theme is an entry in `THEMES` (`places.ts`) plus a function `(rows, now) => [north, south]`, picked in `register.tsx`. `tall` in its entry must match the halves it draws. The rules for the map hold for every theme.
 - In `city.ts` the scenery is built once, at load: anything random goes through `dice()` so it stays the same between redraws.
 
 ## Pane

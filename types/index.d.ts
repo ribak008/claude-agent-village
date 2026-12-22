@@ -1,4 +1,4 @@
-export type Zone = 'library' | 'workshop' | 'mine' | 'campfire' | 'pond' | 'square'
+export type Zone = 'library' | 'workshop' | 'mine' | 'campfire' | 'pond' | 'square' | 'forge'
 
 export type AgentRow = {
   id: string

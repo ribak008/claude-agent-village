@@ -192,24 +192,22 @@ export const register: Register = on => {
     const rows = await read($, agents)
     const now = await $.clock.now()
     const look = await read($, theme)
-    const { land, clear, places } = THEMES[look]
+    const { land, clear, tall, places } = THEMES[look]
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
     let face = (_: AgentRow): ReturnType<typeof Box> | null => null
     if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
       // Without an explicit size the frame stays small. A column is about
-      // 8 CSS pixels, and the halves of both maps
-      // are drawn 10 wide by 7 tall.
+      // 8 CSS pixels; the theme says how tall each half is for its width.
       const width = Math.min(640, Math.max(320, e.props.bodyColumns * 8))
-      const height = (width * 7) / 10
       map = (
         <Box flexDirection="column">
           {(look === 'neon' ? city : village)(rows, now).map((source, i) => (
             <Svg
               source={source}
               width={width}
-              height={height}
+              height={Math.round(width * tall[i]!)}
               alt={`${i === 0 ? 'North' : 'South'} half of the ${land} of ${rows.length} subagents`}
               isInteractive
             />

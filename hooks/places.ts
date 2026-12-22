@@ -12,6 +12,7 @@ const VILLAGE: Places = {
   mine: { name: 'Mine', icon: '⛏', doing: 'searching', color: '#8a5a2b' },
   square: { name: 'Crossroads', icon: '🧭', doing: 'working', color: '#6b5bd2' },
   pond: { name: 'River', icon: '💤', doing: 'waiting', color: '#2b8fbd' },
+  forge: { name: 'Forge', icon: '⚒️', doing: 'running commands', color: '#b5452c' },
   campfire: { name: 'Camp', icon: '🔥', doing: 'resting', color: '#e07b24' },
 }
 
@@ -21,12 +22,14 @@ const NEON: Places = {
   mine: { name: 'Scan Pit', icon: '📡', doing: 'searching', color: '#4dfca0' },
   square: { name: 'Crossing', icon: '🚦', doing: 'working', color: '#b9a4ff' },
   pond: { name: 'Standby Pool', icon: '💤', doing: 'waiting', color: '#6cc0ff' },
+  forge: { name: 'Engine Room', icon: '⚙️', doing: 'running commands', color: '#ffd84d' },
   campfire: { name: 'Charge Bar', icon: '🔋', doing: 'resting', color: '#ff8a3d' },
 }
 
-export const THEMES: Record<Theme, { land: string; clear: string; places: Places }> = {
-  village: { land: 'village', clear: 'Clear camp', places: VILLAGE },
-  neon: { land: 'city', clear: 'Clear Charge Bar', places: NEON },
+// `tall` is the height of each half of the map, north and south, for a width of 1.
+export const THEMES: Record<Theme, { land: string; clear: string; tall: readonly [number, number]; places: Places }> = {
+  village: { land: 'village', clear: 'Clear camp', tall: [0.7, 0.7], places: VILLAGE },
+  neon: { land: 'city', clear: 'Clear Charge Bar', tall: [0.7, 1], places: NEON },
 }
 
 export const isTheme = (value: unknown): value is Theme =>
@@ -41,6 +44,7 @@ const TOOL_ZONES: Record<string, Zone> = {
   NotebookEdit: 'workshop',
   Grep: 'mine',
   Glob: 'mine',
+  Bash: 'forge',
 }
 
 export type Mood = 'running' | 'waiting' | 'done' | 'failed'

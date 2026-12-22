@@ -8,7 +8,13 @@ import { isCrossing, walkway, walks, type Streets, type Walk } from './walk'
 
 const PLACES = THEMES.neon.places
 const WIDTH = 240
+// Where the two drawings part, and where the city ends: the south is taller,
+// for the Engine Room under it. `THEMES.neon.tall` tells the pane so.
 const HALF = 168
+const CITY_END = 408
+const SHOPS_END = 336
+const TOPS = [0, HALF] as const
+const HEIGHTS = [HALF, CITY_END - HALF] as const
 
 const CYAN = '#22e6ff'
 const PINK = '#ff3ec8'
@@ -28,13 +34,14 @@ const SPOTS: Record<Zone, readonly [number, number]> = {
   pond: [52, 201],
   mine: [52, 309],
   campfire: [188, 294],
+  forge: [120, 380],
 }
 
 // The avenue is the trunk; the shops' lane is the curb, under their captions.
 const STREETS: Streets = {
   trunk: 120,
   spots: SPOTS,
-  lanes: { library: 135, workshop: 135, square: 139, pond: 201, mine: 309, campfire: 294 },
+  lanes: { library: 135, workshop: 135, square: 139, pond: 201, mine: 309, campfire: 294, forge: 380 },
 }
 
 const SIGNS: readonly (readonly [number, number, Zone])[] = [
@@ -44,6 +51,7 @@ const SIGNS: readonly (readonly [number, number, Zone])[] = [
   [52, 171, 'pond'],
   [52, 236, 'mine'],
   [188, 178, 'campfire'],
+  [120, 343, 'forge'],
 ]
 
 // --- Drawing the city once, when the module loads ---
@@ -135,12 +143,12 @@ function sky(roll: () => number) {
 }
 
 function streets(roll: () => number) {
-  box(0, 45, WIDTH, HALF * 2 - 45, '#0e0a20')
+  box(0, 45, WIDTH, SHOPS_END - 45, '#0e0a20')
   const tiles: Block[] = []
-  for (const y of range(45, HALF * 2, 8)) for (const x of range(0, WIDTH, 8)) if (roll() < 0.3) tiles.push([x, y, 7, 7])
+  for (const y of range(45, SHOPS_END, 8)) for (const x of range(0, WIDTH, 8)) if (roll() < 0.3) tiles.push([x, y, 7, 7])
   blocks(tiles, '#130e2a')
 
-  blocks([[110, 45, 20, HALF * 2 - 45], [0, 134, WIDTH, 30]], '#181335')
+  blocks([[110, 45, 20, SHOPS_END - 45], [0, 134, WIDTH, 30]], '#181335')
   blocks(
     [
       [109, 45, 1, 89], [130, 45, 1, 89], [109, 164, 1, 172], [130, 164, 1, 172],
@@ -287,6 +295,52 @@ function trimmings(roll: () => number) {
   }
 }
 
+const TURBINES = [27, 213]
+const TURBINE_Y = 375
+
+// A round of pixels, as rows of a disc.
+const disc = (x: number, y: number, radius: number) =>
+  range(-radius, radius + 1, 1).map((dy): Block => {
+    const half = Math.round(Math.sqrt(radius * radius - dy * dy))
+
+    return [x - half, y + dy, half * 2 + 1, 1]
+  })
+
+// Blades straight or slanted: a turbine turns by going from one to the other.
+const blades = (x: number, y: number, isSlanted: boolean): Block[] =>
+  range(2, 11, 1).flatMap(i =>
+    (isSlanted ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[0, -1], [0, 1], [-1, 0], [1, 0]]).map(([dx, dy]): Block => {
+      const reach = isSlanted ? Math.round(i * 0.72) : i
+
+      return [x + dx! * reach - 1, y + dy! * reach - 1, 3, 3]
+    }),
+  )
+
+function engineRoom(roll: () => number) {
+  box(0, SHOPS_END, WIDTH, CITY_END - SHOPS_END, '#0e0a20')
+  box(2, 339, 236, 66, '#1b1c33')
+  box(2, 339, 236, 3, '#34375c')
+  box(2, 339, 236, 1, YELLOW)
+  blocks(range(6, 234, 12).map(x => [x, 344, 1, 46]), '#24264a')
+  box(2, 391, 236, 14, '#141428')
+  // Warning stripes along the floor's edge.
+  blocks(range(4, 234, 8).map(x => [x, 391, 4, 2]), YELLOW, 0.7)
+  // Pipes from each turbine, under the terminals, to the middle.
+  blocks([[40, 382, 34, 3], [166, 382, 34, 3], [71, 382, 3, 9], [166, 382, 3, 9]], '#5a5f92')
+  blocks([[40, 382, 34, 1], [166, 382, 34, 1]], '#8c92c9')
+  for (const x of TURBINES) {
+    blocks(disc(x, TURBINE_Y, 17), YELLOW, 0.15)
+    blocks(disc(x, TURBINE_Y, 15), '#5a5f92')
+    blocks(disc(x, TURBINE_Y, 13), '#0b0c1a')
+    blocks(blades(x, TURBINE_Y, false), '#8c92c9')
+    blocks(disc(x, TURBINE_Y, 3), YELLOW)
+  }
+  for (const x of [47, 169]) {
+    screen(x, 358, 24, 20, '#04100d', GREEN)
+    blocks(range(361, 373, 3).map(y => [x + 3, y, 5 + Math.floor(roll() * 12), 1]), GREEN, 0.8)
+  }
+}
+
 // Five by five letters: a pane loads no web font, so the signs carry their own.
 const LETTERS: Record<string, string> = {
   A: '01110 10001 11111 10001 10001',
@@ -299,6 +353,7 @@ const LETTERS: Record<string, string> = {
   H: '10001 10001 11111 10001 10001',
   I: '111 010 010 010 111',
   L: '10000 10000 10000 10000 11111',
+  M: '10001 11011 10101 10001 10001',
   N: '10001 11001 10101 10011 10001',
   O: '01110 10001 10001 10001 01110',
   P: '11110 10001 11110 10000 10000',
@@ -351,6 +406,7 @@ pool()
 scanPit()
 chargeBar(roll)
 trimmings(roll)
+engineRoom(roll)
 SIGNS.forEach(([x, y, zone], i) => board(x, y, zone, i))
 
 // --- What moves ---
@@ -381,8 +437,8 @@ const drops = dice(11)
 const SHEET_PATH = trace(
   Array.from({ length: 13 }, () => [Math.floor(drops() * WIDTH), Math.floor(drops() * (SHEET - 5)), 1, 5] as const),
 )
-const rain = (top: number) =>
-  `<g opacity=".2">${[-1, 0, 1].map(i => `<use href="#rain" y="${top + i * SHEET}"/>`).join('')}${slide('0 0', `0 ${SHEET}`, 0.8)}</g>`
+const rain = (part: Half) =>
+  `<g opacity=".2">${range(-1, Math.ceil(HEIGHTS[part] / SHEET), 1).map(i => `<use href="#rain" y="${TOPS[part] + i * SHEET}"/>`).join('')}${slide('0 0', `0 ${SHEET}`, 0.8)}</g>`
 
 // Each busy place shows it; empty places stay still.
 const BUSY: Partial<Record<Zone, () => string>> = {
@@ -391,6 +447,16 @@ const BUSY: Partial<Record<Zone, () => string>> = {
   mine: () =>
     `<g>${rect(12, 261, 80, 1, '#d6ffe9')}<rect x="12" y="262" width="80" height="3" fill="${GREEN}" opacity=".25"/>` +
     '<animateTransform attributeName="transform" type="translate" values="0 0;0 33;0 0" dur="2.4s" repeatCount="indefinite"/></g>',
+  forge: () =>
+    TURBINES.map(
+      x =>
+        `<path fill="#0b0c1a" d="${trace(disc(x, TURBINE_Y, 13))}"/>` +
+        [false, true]
+          .map(isSlanted => `<path fill="#c9cdf5" d="${trace(blades(x, TURBINE_Y, isSlanted))}">${cycle('opacity', isSlanted ? '0;1' : '1;0', 0.24)}</path>`)
+          .join('') +
+        `<path fill="${YELLOW}" d="${trace(disc(x, TURBINE_Y, 3))}"/>`,
+    ).join('') +
+    [50, 172].map(x => rect(x, 373, 2, 2, '#d6ffe9', cycle('x', range(0, 6, 1).map(i => x + i * 3).join(';'), 1.2))).join(''),
   square: () => edges(86, 136, 68, 26).map(([x, y, w, h]) => rect(x, y, w, h, '#e6dcff', cycle('opacity', '1;0', 0.8))).join(''),
 }
 
@@ -543,8 +609,9 @@ export function city(rows: readonly AgentRow[], now = 0): [string, string] {
 }
 
 function half(rows: readonly AgentRow[], part: Half, now: number, walking: ReadonlyMap<AgentRow, Walk>) {
-  const top = part * HALF
-  const isHere = (y: number) => y >= top && y < top + HALF
+  const top = TOPS[part]
+  const height = HEIGHTS[part]
+  const isHere = (y: number) => y >= top && y < top + height
   let actors = ''
   let effects = ''
   let badges = ''
@@ -580,7 +647,7 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
 
   // A walk from one half to the other is drawn in both, each showing its part.
   for (const [row, walk] of walking) {
-    if (!isCrossing(walk, top - 10, top + HALF + 4)) continue
+    if (!isCrossing(walk, top - 10, top + height + 4)) continue
     const index = rows.indexOf(row)
     const mood = moodOf(row.status)
     const id = `${petId(index, mood)}-walk`
@@ -595,7 +662,7 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
       : ''
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="448" viewBox="0 ${top} ${WIDTH} ${HALF}" shape-rendering="crispEdges">` +
-    `<defs>${defs}</defs>${scenery[part]}${traffic}${effects}${badges}${actors}${rain(top)}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="${(640 * height) / WIDTH}" viewBox="0 ${top} ${WIDTH} ${height}" shape-rendering="crispEdges">` +
+    `<defs>${defs}</defs>${scenery[part]}${traffic}${effects}${badges}${actors}${rain(part)}</svg>`
   )
 }

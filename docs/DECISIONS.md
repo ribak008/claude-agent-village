@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Mitades de distinto alto
+La ciudad neon creció hacia abajo para la Engine Room: el norte es 240×168 y el sur 240×240. El corte no se movió, porque en otra parte partiría la piscina y sus globos. Cada tema declara el alto de sus mitades en `THEMES` (`tall`) y el panel lo respeta.
+
 ## 2026-12-22 — Caminar se calcula desde un rastro
 La fila guarda lugares y horas (`trail`), no coordenadas: sirve para cualquier tema y un redibujo en cualquier momento continúa el viaje. Todo viaje dura lo mismo (1,8 s), sea largo o corto, para saber cuándo terminó sin conocer el mapa. Al llegar, el mapa muestra solo al agente sentado, sin esperar otro redibujo. Al cambiar `AgentRow`, el `shape` pasó a `agents-3`.
 

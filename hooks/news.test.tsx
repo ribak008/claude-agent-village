@@ -49,7 +49,7 @@ for (const [name, draw, party, fumes] of [
   test(`the ${name} stays within the limit while everyone celebrates`, () => {
     const seven = [0, 1, 2, 3, 4, 5, 6]
     const full = [
-      ...['Read', 'Edit', 'Grep', 'Bash'].flatMap(lastTool => seven.map(i => row({ id: lastTool + i, status: 'running', lastTool }))),
+      ...['Read', 'Edit', 'Grep', 'Bash', 'Skill'].flatMap(lastTool => seven.map(i => row({ id: lastTool + i, status: 'running', lastTool }))),
       ...seven.map(i => row({ id: `w${i}`, status: 'waiting' })),
       ...seven.map(i => row({ id: `c${i}`, status: i % 2 ? 'failed' : 'completed' })),
     ]
