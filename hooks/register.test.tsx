@@ -248,3 +248,39 @@ test('clearing the camp takes finished agents away for good', async ($, on) => {
   expect(await after.find({ key: 'clear-camp' })).toBeFalsy()
   await after.unmount()
 })
+
+test('an agent put back to work is timed and announced again', async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000_000 })
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => (toasts.push(e.text), { value: undefined }))
+  let status = 'running'
+  on('agent.list', () => ({
+    value: [{ id: 'a1', type: 'Explore', description: 'Dig', status, kind: 'local_agent' } as never],
+  }))
+  on('tool.call', () => ({ result: {} }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  // Any turn of an agent makes the pane look at the roster again.
+  const become = async (next: string) => {
+    status = next
+    await $.turn.complete({ agentId: 'a1', turnId: 't', answer: 'ok', reason: 'answer', durationMs: 1, isAborted: false })
+  }
+  const card = async () => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    const text = (await ui.find({ type: 'Text', text: /tool call/ }))?.text
+    await ui.unmount()
+
+    return text
+  }
+
+  await $.tool.call({ tool: 'Grep', pattern: 'x', agentId: 'a1' })
+  await clock.advance(45_000)
+  await become('completed')
+  await clock.advance(600_000)
+  await become('running')
+  await clock.advance(20_000)
+  expect(await card()).toBe('⛏ Mine · searching · 20s · 1 tool call · last: Grep')
+  await clock.advance(10_000)
+  await become('completed')
+  expect(await card()).toBe('🔥 Camp · done · 30s · 1 tool call · last: Grep')
+  expect(toasts).toEqual(['✓ Explore finished: Dig in 45s', '✓ Explore finished: Dig in 30s'])
+})

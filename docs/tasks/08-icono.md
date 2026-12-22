@@ -1,6 +1,6 @@
 # 08 — Ícono del plugin
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** alta
 - **Grupo:** Presentación
 
@@ -18,4 +18,4 @@ Darle un ícono al plugin y quitar el aviso `ICON_MISSING` de `claude plugin val
 - Se reconoce también a 32 px.
 
 ## Registro
-_(vacío)_
+- 2026-12-22: una casa partida al medio, mitad pueblo de día y mitad ciudad neon. 32×32 píxeles ampliados a 1024 sin suavizar, dibujada por `scripts/icon.ts`. `ICON_MISSING` ya no aparece.

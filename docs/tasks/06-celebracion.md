@@ -23,4 +23,4 @@ Tarea 01 (hecha).
 - 2026-12-22: `isNews()` (`hooks/places.ts`) dice si un agente terminó hace menos de 8 s; los dos mapas reciben la hora. Pueblo: confeti y saltos, humo oscuro si falló. Neon: fuegos artificiales frente al Charge Bar, chispas y humo si falló.
 - `tick()` sigue redibujando hasta 4 s después de los 8 s, para que la fiesta se apague aunque no queden agentes vivos.
 - No celebra a un agente visto por primera vez ya terminado (tras recargar), igual que los avisos.
-- Pendiente aparte: un agente que vuelve a trabajar conserva su `endedAt` viejo, así que su segundo término no se celebra y su tiempo no se actualiza.
+- Arreglado después: un agente que vuelve a trabajar parte de cero su tiempo (`merge()` en `register.tsx`), y su nuevo término se avisa y se celebra.

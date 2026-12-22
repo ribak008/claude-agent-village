@@ -36,7 +36,11 @@ function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: num
   for (const { id, type, description, status, parentId } of roster) {
     if (gone.has(id)) continue
     const old = next.get(id)
-    next.set(id, { toolCount: 0, startedAt: now, ...old, id, type, description, status, parentId })
+    // Put back to work after it ended: its time starts over, and it can end,
+    // and be news, again.
+    const isBack = old !== undefined && isOver(old.status) && !isOver(status)
+    const times = isBack ? { startedAt: now, endedAt: undefined } : {}
+    next.set(id, { toolCount: 0, startedAt: now, ...old, ...times, id, type, description, status, parentId })
   }
 
   return [...next.values()]
