@@ -105,6 +105,22 @@ test('each half stays within the limit with every place full', () => {
   for (const svg of village(full)) expect(svg.length < 131072).toBe(true)
 })
 
+test('the townsfolk stroll, unless a great crowd needs the room', () => {
+  const hasFolk = (rows: AgentRow[], now = 0) => village(rows, now)[0].includes('#f0-left-0')
+  const kinds = [...['Read', 'Edit', 'Grep', 'Bash', 'Skill'].map(lastTool => ({ lastTool })), { status: 'waiting' }]
+  const crowd = kinds.flatMap((kind, k) => [0, 1, 2, 3, 4, 5, 6].map(i => row({ id: `${k}-${i}`, ...kind })))
+  expect(hasFolk([])).toBe(true)
+  expect(hasFolk(crowd)).toBe(true)
+  // Everyone from the south goes north, and the other way around.
+  const onTheMove = crowd.map((one, i) => {
+    const zone = zoneOf(one)
+    const from = zone === 'mine' || zone === 'forge' ? 'library' : 'campfire'
+
+    return { ...one, parentId: `${(i + 9) % 42 % 6}-0`, trail: { from, stops: [{ zone, at: 1000 }] } } as AgentRow
+  })
+  expect(hasFolk(onTheMove, 1010)).toBe(false)
+})
+
 test('a busy worker says its tool, and the sign counts who is there', () => {
   const [north] = village([row({ lastTool: 'Edit' }), row({ id: 'a2', lastTool: 'Edit' })])
   expect(north.includes('>Edit</text>')).toBe(true)

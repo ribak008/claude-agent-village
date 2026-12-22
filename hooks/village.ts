@@ -1,6 +1,7 @@
 import type { AgentRow } from '../types'
 import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
 import { BEHIND, FONT, HOP, STEP, after, blink, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip, type Point } from './draw'
+import { MARK_LIFT, defineMarks, families, marks } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
 import { isCrossing, walks, walkway, type Streets, type Walk } from './walk'
 
@@ -74,21 +75,26 @@ const northLife = () =>
   [24, 104, 196, 280]
     .map((x, i) => rect(x, 188 + (i % 2) * 14, 8, 1, '#ffffff', cycle('x', `${x};${x + 6};${x + 12}`, 1.6 + i * 0.3)))
     .join('') +
-  walker('f0', [8, 118], [126, 118], 14) +
-  walker('f1', [292, 126], [180, 126], 17) +
-  walker('f2', [154, 40], [154, 196], 18) +
   animal('cat', 208, 100, 1.1)
 
 const southLife = () =>
   rect(268, 278, 14, 3, '#8a5a2b') +
   rect(270, 268, 10, 10, '#ff8a2e', cycle('height', '10;8;9', 0.5)) +
   rect(273, 272, 4, 6, '#ffe25a', cycle('y', '272;271;273', 0.4)) +
-  walker('f3', [20, 326], [290, 326], 30) +
   animal('dog', 180, 290, 0.8) +
   // The hens peck on the grass between the road and the houses.
   animal('hen', 66, 348, 0.7) +
   animal('hen', 88, 352, 0.9) +
   animal('hen', 112, 349, 0.6)
+
+// Townsfolk out for a stroll, by half: who, and from where to where.
+const STROLLS = [
+  () =>
+    walker('f0', [8, 118], [126, 118], 14) +
+    walker('f1', [292, 126], [180, 126], 17) +
+    walker('f2', [154, 40], [154, 196], 18),
+  () => walker('f3', [20, 326], [290, 326], 30),
+]
 
 // A speech bubble over a head: the tool in use, or how the agent feels.
 function bubble(x: number, y: number, text: string, ink: string, isFloating: boolean) {
@@ -195,19 +201,32 @@ const confetti = () =>
 
 // The map is two drawings, north and south: one would exceed the size a
 // single Svg element may have.
+const CROWDED = 122_880
+
 // `now` tells who has just ended.
 export function village(rows: readonly AgentRow[], now = 0): [string, string] {
   const walking = walks(rows, now, STREETS)
 
-  return [half(rows, 0, now, walking), half(rows, 1, now, walking)]
+  // One Svg element holds 131072 bytes. With a great crowd on the move the
+  // strolling townsfolk, the heaviest thing that is only there for show, stay
+  // home so that every agent fits.
+  const fit = (part: 0 | 1) => {
+    const full = half(rows, part, now, walking, true)
+
+    return new TextEncoder().encode(full).length > CROWDED ? half(rows, part, now, walking, false) : full
+  }
+
+  return [fit(0), fit(1)]
 }
 
-function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: ReadonlyMap<AgentRow, Walk>) {
+function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: ReadonlyMap<AgentRow, Walk>, hasStrollers: boolean) {
   const top = part * 224
   const isHere = (y: number) => y >= top && y < top + 224
   let actors = ''
   let effects = ''
   const workers = new Set<number>()
+  const kin = families(rows)
+  const used = new Set<string>()
   const counts = new Map<Zone, number>()
   for (const row of rows) counts.set(zoneOf(row), (counts.get(zoneOf(row)) ?? 0) + 1)
 
@@ -218,7 +237,8 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
     return (
       // Nobody can point at one on the move, so its tooltip waits.
       (walk ? walkway(walk, x, y) : `<g>${tooltip(row, PLACES[zoneOf(row)].name)}`) +
-      `${worker(x, y, row, `w${who}`, isNews(row, now), walk !== undefined)}</g>`
+      `${worker(x, y, row, `w${who}`, isNews(row, now), walk !== undefined)}` +
+      `${marks(kin.get(row), [x + 3, y - 5], [x + 14, y - 7], used)}</g>`
     )
   }
 
@@ -237,8 +257,9 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
     const walk = walking.get(speaker)
     const mood = moodOf(speaker.status)
     const seatX = x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP
+    const lift = (back.length ? back : [speaker]).some(row => kin.has(row)) ? MARK_LIFT : 0
     const speech =
-      bubble(seatX + 8, y - 11 - (back.length ? BEHIND : 0), thought(speaker), INK[mood], mood === 'running') +
+      bubble(seatX + 8, y - 11 - lift - (back.length ? BEHIND : 0), thought(speaker), INK[mood], mood === 'running') +
       label(x + 8, y + 19, speaker === last ? text : speaker.description, '#fff', '#222', MOODS[mood].hex)
     actors += walk ? after(walk.seconds, speech) : speech
   }
@@ -248,17 +269,18 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
   for (const [row, walk] of walking) if (isCrossing(walk, top - 17, top + 224)) actors += stand(row, walk.path.at(-1)!, walk)
 
   // Only the frames this half shows are sent.
-  const folk = part === 0 ? [0, 1, 2] : [3]
+  const folk = !hasStrollers ? [] : part === 0 ? [0, 1, 2] : [3]
   const animals = part === 0 ? (['cat'] as const) : (['dog', 'hen'] as const)
   const defs =
     rings +
+    defineMarks(used) +
     [...workers].map(i => define(`w${i}`, steps(WORKERS[i]!)) + march(`w${i}`)).join('') +
     folk.map(i => define(`f${i}-left`, steps(FOLK[i]!.left)) + define(`f${i}-right`, steps(FOLK[i]!.right))).join('') +
     animals.map(name => define(name, ANIMALS[name])).join('')
   const signs = SIGNS.filter(([, y]) => isHere(y))
     .map(([x, y, zone]) => sign(x, y, zone, counts.get(zone) ?? 0))
     .join('')
-  const scene = (part === 0 ? NORTH + northLife() : SOUTH + southLife()) + effects + signs + actors
+  const scene = (part === 0 ? NORTH + northLife() : SOUTH + southLife()) + (hasStrollers ? STROLLS[part]!() : '') + effects + signs + actors
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="448" viewBox="0 ${top} 320 224" shape-rendering="crispEdges"><defs>${defs}</defs>${scene}</svg>`
 }

@@ -4,6 +4,7 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+- Map and cards: families show. A subagent that sent others wears a crown, and those it sent carry a pennant, in the family's color; its card has the same mark.
 - Map: subagents that run shell commands have a place of their own, the Forge in the village and the Engine Room in the neon city, which grew south to fit it. The crossroads keep every other tool.
 - Map: subagents walk to their next place instead of appearing there, in both themes, and turn around on the way if they change tool again. The camp's party waits for them to arrive.
 - Map: very long descriptions are cut in the tooltip, so they cannot push the drawing past its size limit.

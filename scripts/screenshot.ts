@@ -41,6 +41,9 @@ const rows: AgentRow[] = [
   agent('Explore', 'List the endpoints', 'completed', 'Grep'),
 ]
 
+// Two families: the one on the session store sent three, the test runner one.
+for (const [child, parent] of [[3, 5], [6, 5], [2, 5], [10, 7]] as const) rows[child - 1]!.parentId = `a${parent}`
+
 mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch()
 for (const [name, draw, ground] of [['village', village, '#adbc3a'], ['neon', city, '#0e0a20']] as const) {

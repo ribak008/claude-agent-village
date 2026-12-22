@@ -10,7 +10,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 02 | [Aviso al terminar o fallar](docs/tasks/02-aviso-fin.md) | Uso diario | alta | hecha |
 | 03 | [Botón "Limpiar campamento"](docs/tasks/03-limpiar-campamento.md) | Uso diario | media | hecha |
 | 04 | [Más aldeanos por lugar](docs/tasks/04-mas-aldeanos.md) | Pueblo | media | hecha |
-| 05 | [Padre/hijo en el mapa](docs/tasks/05-padre-hijo-mapa.md) | Pueblo | media | pendiente |
+| 05 | [Padre/hijo en el mapa](docs/tasks/05-padre-hijo-mapa.md) | Pueblo | media | hecha |
 | 06 | [Celebración al terminar](docs/tasks/06-celebracion.md) | Pueblo | alta | hecha |
 | 07 | [Captura o GIF en el README](docs/tasks/07-readme-captura.md) | Presentación | alta | hecha |
 | 08 | [Ícono del plugin](docs/tasks/08-icono.md) | Presentación | alta | hecha |
@@ -29,7 +29,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 ## Orden sugerido
 
 1. **0.8.0, pulido:** 12 → ~~06~~ → ~~08~~.
-2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → 05 → 13.
+2. **0.9.0, un mapa que cuenta más:** ~~14~~ → ~~15~~ → ~~05~~ → 13.
 3. **Después, uso diario:** 16 → 10 → 17 → 18 → 19.
 
 ## Cómo trabajar una tarea

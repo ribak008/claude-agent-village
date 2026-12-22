@@ -2,6 +2,12 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Familias con corona y banderín, no con líneas
+Un cable entre padre e hijos cruzaría todo el mapa y taparía letreros y globos, más aún cuando caminan. Las marcas van con cada agente, y la tarjeta lleva la misma para saber quién es quién.
+
+## 2026-12-22 — Los paseantes ceden su espacio
+Los sprites de los paseantes son lo más pesado que es solo adorno. Si una mitad del pueblo pasa de 120 KB, se dibuja sin ellos: un SVG sobre el límite no se vería en absoluto.
+
 ## 2026-12-22 — Mitades de distinto alto
 La ciudad neon creció hacia abajo para la Engine Room: el norte es 240×168 y el sur 240×240. El corte no se movió, porque en otra parte partiría la piscina y sus globos. Cada tema declara el alto de sus mitades en `THEMES` (`tall`) y el panel lo respeta.
 

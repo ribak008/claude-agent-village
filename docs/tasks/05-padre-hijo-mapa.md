@@ -1,6 +1,6 @@
 # 05 — Padre/hijo en el mapa
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** media
 - **Grupo:** Pueblo
 
@@ -16,4 +16,6 @@ Que en el mapa se note qué subagente lanzó a cuál (hoy solo se ve en la lista
 - Tamaño del SVG dentro del límite; verificación visual.
 
 ## Registro
-_(vacío)_
+- 2026-12-22: `hooks/family.ts`. Corona para el que lanzó a otros, banderín para los que lanzó, con el color de la familia; quien es las dos cosas lleva ambos, cada uno en su color. Iguales en los dos temas, también mientras caminan, y en la tarjeta (con texto alternativo: "in the pink team").
+- Seis colores, ninguno de los que usan los estados; con más de seis familias se repiten. Si el padre ya no está en la lista, el hijo conserva su banderín.
+- Tamaño: el peor caso del pueblo pasaba de 129 KB. Cerca del límite, los paseantes de adorno no se dibujan (`CROWDED` en `hooks/village.ts`).

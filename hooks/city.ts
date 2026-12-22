@@ -1,5 +1,6 @@
 import type { AgentRow } from '../types'
 import { BEHIND, FONT, HOP, STEP, after, blink, burst, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip } from './draw'
+import { MARK_LIFT, defineMarks, families, marks, type Kin } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
 import { isCrossing, walkway, walks, type Streets, type Walk } from './walk'
 
@@ -31,17 +32,17 @@ const SPOTS: Record<Zone, readonly [number, number]> = {
   library: [52, 107],
   workshop: [188, 107],
   square: [120, 139],
-  pond: [52, 201],
+  pond: [52, 205],
   mine: [52, 309],
   campfire: [188, 294],
-  forge: [120, 380],
+  forge: [120, 384],
 }
 
 // The avenue is the trunk; the shops' lane is the curb, under their captions.
 const STREETS: Streets = {
   trunk: 120,
   spots: SPOTS,
-  lanes: { library: 135, workshop: 135, square: 139, pond: 201, mine: 309, campfire: 294, forge: 380 },
+  lanes: { library: 135, workshop: 135, square: 139, pond: 205, mine: 309, campfire: 294, forge: 384 },
 }
 
 const SIGNS: readonly (readonly [number, number, Zone])[] = [
@@ -528,7 +529,11 @@ const petId = (index: number, mood: Mood) => `p${index % LOOKS}-${mood}`
 export const portrait = (row: AgentRow, index: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="42" height="39" viewBox="0 -4 14 13" shape-rendering="crispEdges">${pet(Math.max(index, 0) % LOOKS, moodOf(row.status))}</svg>`
 
-function resident(x: number, y: number, row: AgentRow, id: string, isFresh: boolean) {
+// Above whatever a pet wears.
+const crested = (kin: Kin | undefined, x: number, y: number, used: Set<string>) =>
+  marks(kin, [x + 2, y - 8], [x + 13, y - 6], used)
+
+function resident(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, signs: string) {
   const mood = moodOf(row.status)
   const { hex } = MOODS[mood]
   // The pool's guests ride a float; the rest stand in a glow of their state.
@@ -545,15 +550,16 @@ function resident(x: number, y: number, row: AgentRow, id: string, isFresh: bool
   const body = `<g><use href="#${id}" x="${x}" y="${y}"/>${bob}</g>${isFresh && mood === 'failed' ? shortCircuit(x, y) : ''}`
 
   // The float hides the legs.
-  return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${mood === 'waiting' ? body + floor : floor + body}</g>`
+  return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${mood === 'waiting' ? body + floor : floor + body}${signs}</g>`
 }
 
-function walker(walk: Walk, row: AgentRow, id: string) {
+function walker(walk: Walk, row: AgentRow, id: string, signs: string) {
   return (
     walkway(walk, 7, 0) +
     `<set attributeName="display" to="none" begin="${walk.seconds}s" fill="freeze"/>` +
     `${rect(1, 9, 12, 1, MOODS[moodOf(row.status)].hex)}<g><use href="#${id}"/>` +
-    '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur=".3s" calcMode="discrete" repeatCount="indefinite"/></g></g>'
+    '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur=".3s" calcMode="discrete" repeatCount="indefinite"/></g>' +
+    `${signs}</g>`
   )
 }
 
@@ -616,6 +622,8 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
   let effects = ''
   let badges = ''
   const pets = new Map<string, string>()
+  const kin = families(rows)
+  const used = new Set<string>()
 
   for (const [, y, zone] of SIGNS) if (isHere(y)) badges += badge(y, zone, crowd(rows, zone).here.length)
 
@@ -632,15 +640,17 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
       const id = petId(index, mood)
       const walk = walking.get(row)
       pets.set(id, pet(index % LOOKS, mood))
-      const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now))
+      const marked = crested(kin.get(row), seat[0] - 7, seat[1], used)
+      const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now), marked)
       actors += walk ? after(walk.seconds, body) : body
     }
     // The newest one here speaks for the place, clear of the gear on every
     // head. If all are still on their way, the last one speaks when it arrives.
     const speaker = speakerOf(front, walking) ?? last
     const walk = walking.get(speaker)
+    const lift = (back.length ? back : [speaker]).some(row => kin.has(row)) ? MARK_LIFT : 0
     const speech =
-      bubble(x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP, y - 14 - (back.length ? BEHIND : 0), speaker) +
+      bubble(x + (front.indexOf(speaker) - (front.length - 1) / 2) * STEP, y - 14 - lift - (back.length ? BEHIND : 0), speaker) +
       caption(x, y + 13, speaker === last ? text : speaker.description, MOODS[moodOf(speaker.status)].hex)
     actors += walk ? after(walk.seconds, speech) : speech
   }
@@ -652,10 +662,12 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
     const mood = moodOf(row.status)
     const id = `${petId(index, mood)}-walk`
     pets.set(id, pet(index % LOOKS, mood, true))
-    actors += walker(walk, row, id)
+    actors += walker(walk, row, id, crested(kin.get(row), 0, 0, used))
   }
 
-  const defs = [...pets].map(([id, body]) => `<g id="${id}">${body}</g>`).join('') + `<path id="rain" fill="#9fb4ff" d="${SHEET_PATH}"/>`
+  const defs =
+    defineMarks(used) +
+    [...pets].map(([id, body]) => `<g id="${id}">${body}</g>`).join('') + `<path id="rain" fill="#9fb4ff" d="${SHEET_PATH}"/>`
   const traffic =
     part === 0
       ? flyer(9, PINK, false, 7) + flyer(17, CYAN, true, 9) + car(140, '#c22a86', true, 6) + car(155, '#5b3fd6', false, 7)

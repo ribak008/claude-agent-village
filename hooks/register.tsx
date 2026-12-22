@@ -4,6 +4,7 @@ import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 import type { AgentRow, Theme } from '../types'
 import { city, portrait } from './city'
 import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
+import { crest, families } from './family'
 import { village } from './village'
 import { follow } from './walk'
 
@@ -195,6 +196,7 @@ export const register: Register = on => {
     const { land, clear, tall, places } = THEMES[look]
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
+    // What stands for an agent on the map, for its card to show too.
     let face = (_: AgentRow): ReturnType<typeof Box> | null => null
     if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
@@ -214,9 +216,19 @@ export const register: Register = on => {
           ))}
         </Box>
       )
+      const kin = families(rows)
+      const mark = (row: AgentRow) => {
+        const one = kin.get(row)
+
+        return one ? <Svg {...crest(one)} /> : null
+      }
+      face = mark
       if (look === 'neon') {
         face = row => (
+          <Box flexDirection="row" alignItems="center" flexShrink={0}>
           <Svg source={portrait(row, rows.indexOf(row))} width={42} height={39} alt={`${MOODS[moodOf(row.status)].label} pet`} />
+            {mark(row)}
+          </Box>
         )
       }
     }
