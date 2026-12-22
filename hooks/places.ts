@@ -1,10 +1,12 @@
-import type { AgentRow } from '../types'
+import type { AgentRow, Theme } from '../types'
 
 export type Zone = 'library' | 'workshop' | 'mine' | 'campfire' | 'pond' | 'square'
 
-// What each place of the village means. The map and the list read the same
+type Places = Record<Zone, { name: string; icon: string; doing: string; color: string }>
+
+// What each place means, in each theme. The map and the list read the same
 // table, so a place has one name, one icon and one color everywhere.
-export const PLACES: Record<Zone, { name: string; icon: string; doing: string; color: string }> = {
+const VILLAGE: Places = {
   library: { name: 'Library', icon: '📚', doing: 'reading', color: '#c0392b' },
   workshop: { name: 'Workshop', icon: '🔨', doing: 'building', color: '#2e7d5b' },
   mine: { name: 'Mine', icon: '⛏', doing: 'searching', color: '#8a5a2b' },
@@ -12,6 +14,23 @@ export const PLACES: Record<Zone, { name: string; icon: string; doing: string; c
   pond: { name: 'River', icon: '💤', doing: 'waiting', color: '#2b8fbd' },
   campfire: { name: 'Camp', icon: '🔥', doing: 'resting', color: '#e07b24' },
 }
+
+const NEON: Places = {
+  library: { name: 'Data Vault', icon: '💾', doing: 'reading', color: '#22e6ff' },
+  workshop: { name: 'Fab Lab', icon: '🦾', doing: 'building', color: '#ff3ec8' },
+  mine: { name: 'Scan Pit', icon: '📡', doing: 'searching', color: '#4dfca0' },
+  square: { name: 'Crossing', icon: '🚦', doing: 'working', color: '#b9a4ff' },
+  pond: { name: 'Standby Pool', icon: '💤', doing: 'waiting', color: '#6cc0ff' },
+  campfire: { name: 'Charge Bar', icon: '🔋', doing: 'resting', color: '#ff8a3d' },
+}
+
+export const THEMES: Record<Theme, { land: string; clear: string; places: Places }> = {
+  village: { land: 'village', clear: 'Clear camp', places: VILLAGE },
+  neon: { land: 'city', clear: 'Clear Charge Bar', places: NEON },
+}
+
+export const isTheme = (value: unknown): value is Theme =>
+  typeof value === 'string' && Object.keys(THEMES).includes(value)
 
 const TOOL_ZONES: Record<string, Zone> = {
   Read: 'library',

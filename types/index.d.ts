@@ -12,8 +12,11 @@ export type AgentRow = {
   endedAt?: number
 }
 
+/** How the pane looks, chosen with `/agents-monitor theme <name>`. */
+export type Theme = 'village' | 'neon'
+
 declare module 'claude-code' {
   interface PluginState {
-    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[] }
+    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; theme: Theme }
   }
 }

@@ -1,8 +1,11 @@
 import type { AgentRow } from '../types'
 import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
-import { MOODS, PLACES, moodOf, zoneOf, type Zone } from './places'
+import { BEHIND, FONT, STEP, blink, crowd, cycle, escape, rect, rise, thought, tooltip } from './draw'
+import { MOODS, THEMES, moodOf, zoneOf, type Zone } from './places'
 
 export { zoneOf, type Zone }
+
+const PLACES = THEMES.village.places
 
 // Where the middle worker of each zone stands; the label hangs below.
 const SPOTS: Record<Zone, readonly [number, number]> = {
@@ -21,22 +24,6 @@ const SIGNS: readonly (readonly [number, number, Zone])[] = [
   [48, 264, 'mine'],
   [264, 248, 'campfire'],
 ]
-
-// Up to three stand in front, the newest; up to four more wait a step behind,
-// between them, so a crowd shows before it is counted.
-const SEATS = 3
-const BACK_SEATS = 4
-const STEP = 18
-const BEHIND = 9
-
-const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
-const escape = (text: string) => text.replace(/[&<>"]/g, c => ENTITIES[c]!)
-
-const rect = (x: number, y: number, w: number, h: number, fill: string, inner = '') =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}">${inner}</rect>`
-
-const cycle = (attribute: string, values: string, seconds: number) =>
-  `<animate attributeName="${attribute}" values="${values}" dur="${seconds}s" calcMode="discrete" repeatCount="indefinite"/>`
 
 // Frames are defined once and shown one at a time, `order` telling when.
 // A walk alternates its two steps; all four frames would not fit.
@@ -92,8 +79,6 @@ const southLife = () =>
   animal('hen', 88, 352, 0.9) +
   animal('hen', 112, 349, 0.6)
 
-const FONT = 'font-family="monospace"'
-
 // A speech bubble over a head: the tool in use, or how the agent feels.
 function bubble(x: number, y: number, text: string, ink: string, isFloating: boolean) {
   const width = Math.max(9, text.length * 3.4 + 5)
@@ -109,31 +94,18 @@ function bubble(x: number, y: number, text: string, ink: string, isFloating: boo
   )
 }
 
-function thought(row: AgentRow): readonly [string, string] {
-  const mood = moodOf(row.status)
-  if (mood === 'waiting') return ['zZ', '#2b8fbd']
-  if (mood === 'done') return ['✓', '#2e7d32']
-  if (mood === 'failed') return ['!', '#c62828']
-
-  return [row.lastTool ?? '…', '#222']
-}
+const INK = { running: '#222', waiting: '#2b8fbd', done: '#2e7d32', failed: '#c62828' }
 
 function worker(x: number, y: number, row: AgentRow, id: string, bubbleAt?: number) {
   const mood = moodOf(row.status)
-  const place = PLACES[zoneOf(row)]
-  const title = escape(
-    `${row.type} · ${row.description}\n${MOODS[mood].label} at the ${place.name.toLowerCase()} · ` +
-      `${row.toolCount} tool calls${row.lastTool ? ` · last: ${row.lastTool}` : ''}`,
-  )
   // Only a running agent marches in place.
   const body = mood === 'running' ? flipbook(id, x, y, 2, 0.4) : still(id, x, y)
   // A ring of the agent's color at its feet tells its state at a glance.
   const ring =
     `<ellipse cx="${x + 8}" cy="${y + 15}" rx="7" ry="2" fill="#000" opacity=".25"/>` +
     `<ellipse cx="${x + 8}" cy="${y + 15}" rx="7.5" ry="2.5" fill="none" stroke="${MOODS[mood].hex}" stroke-width="1"${mood === 'running' ? '' : ' opacity=".8"'}/>`
-  const [text, ink] = thought(row)
 
-  return `<g><title>${title}</title>${ring}${body}${bubbleAt === undefined ? '' : bubble(x + 8, bubbleAt, text, ink, mood === 'running')}</g>`
+  return `<g>${tooltip(row, PLACES[zoneOf(row)].name)}${ring}${body}${bubbleAt === undefined ? '' : bubble(x + 8, bubbleAt, thought(row), INK[mood], mood === 'running')}</g>`
 }
 
 function label(x: number, y: number, text: string, fill: string, ink: string, stripe?: string) {
@@ -166,17 +138,6 @@ function sign(x: number, y: number, zone: Zone, count: number) {
 
 // Each busy place shows it: smoke and sparks at the workshop, pages flying
 // over the library, dust at the mine. Empty places stay still.
-const blink = (x: number, y: number, color: string, seconds: number, offset: number) => {
-  const values = Array.from({ length: 4 }, (_, i) => (i === offset % 4 ? '1' : '0')).join(';')
-
-  return rect(x, y, 2, 2, color, cycle('opacity', values, seconds))
-}
-
-const rise = (x: number, y: number, size: number, color: string, seconds: number, delay: number) =>
-  `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${color}" opacity="0">` +
-  `<animate attributeName="y" values="${y};${y - 14}" dur="${seconds}s" begin="${delay}s" repeatCount="indefinite"/>` +
-  `<animate attributeName="opacity" values="0;.8;0" dur="${seconds}s" begin="${delay}s" repeatCount="indefinite"/></rect>`
-
 const BUSY: Partial<Record<Zone, () => string>> = {
   workshop: () =>
     rise(218, 54, 4, '#e6e6e6', 2.4, 0) +
@@ -204,13 +165,9 @@ function half(rows: readonly AgentRow[], part: 0 | 1) {
 
   for (const zone of Object.keys(SPOTS) as Zone[]) {
     const [x, y] = SPOTS[zone]
-    // The newest arrivals are the ones worth a seat.
-    const here = rows.filter(row => zoneOf(row) === zone)
-    const front = here.slice(-SEATS)
-    const back = here.slice(-(SEATS + BACK_SEATS), -SEATS)
-    const last = front[front.length - 1]
+    const { front, back, last, isBusy, text } = crowd(rows, zone)
     if (!last || !isHere(y)) continue
-    if (here.some(row => moodOf(row.status) === 'running')) effects += BUSY[zone]?.() ?? ''
+    if (isBusy) effects += BUSY[zone]?.() ?? ''
 
     const line = (seated: readonly AgentRow[], rowY: number) =>
       seated.forEach((row, i) => {
@@ -224,8 +181,6 @@ function half(rows: readonly AgentRow[], part: 0 | 1) {
     // The back row is drawn first, so the front row stands over it.
     line(back, y - BEHIND)
     line(front, y)
-    const extra = here.length - front.length - back.length
-    const text = extra ? `+${extra} more here` : last.description
     actors += label(x + 8, y + 19, text, '#fff', '#222', MOODS[moodOf(last.status)].hex)
   }
 

@@ -16,6 +16,7 @@ Estados: `pendiente` · `en curso` · `hecha` · `descartada`
 | 08 | [Ícono del plugin](docs/tasks/08-icono.md) | Presentación | media | pendiente |
 | 09 | [Tests automáticos en GitHub](docs/tasks/09-ci.md) | Presentación | media | hecha |
 | 10 | [Textos en español / bilingüe](docs/tasks/10-idioma.md) | Presentación | baja | pendiente |
+| 11 | [Tema ciberpunk](docs/tasks/11-tema-neon.md) | Pueblo | alta | hecha |
 
 ## Cómo trabajar una tarea
 

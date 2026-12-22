@@ -13,10 +13,12 @@ A Claude Code mod (plugin `agent-monitor`) that shows the session's subagents as
 
 - `hooks/register.tsx` — the hooks module: keeps the roster in the `agents` atom, opens the pane, registers `/agents-monitor`, and renders the pane (summary header, map, agent cards).
 - `hooks/village.ts` — draws the map as two SVG strings (north and south halves).
-- `hooks/places.ts` — the single source of truth for places (zones) and states (moods): names, icons, colors, and which tool sends an agent where. Map and list both read it.
+- `hooks/city.ts` — the `neon` theme's map, drawn all in code, and `portrait()`, the pet on each card.
+- `hooks/draw.ts` — what both maps share: SVG helpers, who gets a seat, bubble and tooltip text.
+- `hooks/places.ts` — the single source of truth for themes, places (zones) and states (moods): names, icons, colors, and which tool sends an agent where. Map and list both read it.
 - `hooks/assets.ts` — **generated** sprites and map art (Ninja Adventure, CC0) as vector paths. Do not edit by hand: change the map art with `scripts/map.ts`.
 - `scripts/map.ts` — pixel tools for the map art: decode a half to a pixel grid and back, find, move and mend decorations. `bun scripts/map.ts check | render <dir> [grid] | free <dir> | flowers`.
-- `scripts/screenshot.ts` — draws the village with sample subagents and saves `docs/images/village.png` for the README (`bun scripts/screenshot.ts`, needs Playwright). Rerun it when the map changes.
+- `scripts/screenshot.ts` — draws the village with sample subagents and saves `docs/images/village.png` and `neon.png` for the README (`bun scripts/screenshot.ts`, needs Playwright). Rerun it when a map changes.
 - `types/index.d.ts` — the `$.state` contract (`AgentRow`).
 - `.claude-plugin/` — `plugin.json` (the plugin) and `marketplace.json` (so it installs from this repo).
 
@@ -37,6 +39,11 @@ Run both before committing. GitHub runs them too on every push and pull request 
 - Escape all agent text (descriptions, tool names) with `escape()` before it enters the SVG.
 - The map redraws on every tool call, so animations restart often: keep them short loops; long cycles (like day/night) never get far.
 - Workers pick their sprite from their index in the stored roster; sort a copy for display, never the atom itself.
+
+## Themes
+
+- A theme is an entry in `THEMES` (`places.ts`) plus a function `rows => [north, south]`, picked in `register.tsx`. The rules for the map hold for every theme.
+- In `city.ts` the scenery is built once, at load: anything random goes through `dice()` so it stays the same between redraws.
 
 ## Pane
 

@@ -1,8 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { AgentInfo, EngineInterface, Register } from 'claude-code'
 
-import type { AgentRow } from '../types'
-import { MOODS, PLACES, formatDuration, moodOf, zoneOf, type Mood } from './places'
+import type { AgentRow, Theme } from '../types'
+import { city, portrait } from './city'
+import { MOODS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
 import { village } from './village'
 
 const PANE = 'agent-monitor'
@@ -13,6 +14,9 @@ const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
 // ends, so without this the next refresh would bring it back.
 const cleared = atom({ plugin: 'agent-monitor', key: 'cleared' } as const, [])
 const CLEARED_KEPT = 200
+// The look of the pane. The atom redraws it; the store keeps the choice for
+// the next sessions.
+const theme = atom({ plugin: 'agent-monitor', key: 'theme' } as const, 'village')
 
 const isOver = (status: string) => ['completed', 'failed', 'killed'].includes(status)
 
@@ -91,6 +95,17 @@ async function tick($: EngineInterface) {
   if ((await read($, agents)).some(row => !isOver(row.status))) $.ui.invalidate('ui.render')
 }
 
+// Answers `/agents-monitor theme [name]`.
+async function pickTheme($: EngineInterface, name: string) {
+  const names = Object.keys(THEMES).join(', ')
+  if (!name) return `Theme: ${await read($, theme)}. Available: ${names}.`
+  if (!isTheme(name)) return `No theme called "${name}". Available: ${names}.`
+  await update($, theme, () => name)
+  await $.store.set('theme', name)
+
+  return `Theme set to ${name}.`
+}
+
 const RANK: Record<Mood, number> = { running: 0, waiting: 1, failed: 2, done: 3 }
 
 // Busy agents first, newest first within each state. The stored order stays
@@ -103,9 +118,12 @@ const ordered = (rows: readonly AgentRow[]) =>
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    const saved = await $.store.get('theme')
+    if (isTheme(saved)) await update($, theme, (): Theme => saved)
     await $.command.register({
       name: 'agents-monitor',
-      description: 'Show the subagents of this session in a pane',
+      description: 'Show the subagents of this session in a pane, or change its theme',
+      argumentHint: 'theme village|neon',
     })
     void $.ui.open({ id: PANE, title: 'Subagents' })
     // Catches status changes no event reports, such as a killed agent.
@@ -114,11 +132,13 @@ export const register: Register = on => {
     return next(e)
   })
 
-  on('command.run', { command: 'agents-monitor' }, async $ => {
+  on('command.run', { command: 'agents-monitor' }, async ($, e) => {
+    const [word, name = ''] = e.args.trim().toLowerCase().split(/\s+/)
+    const answer = word === 'theme' ? await pickTheme($, name) : 'Subagents pane opened.'
     await refresh($)
     await $.ui.open({ id: PANE, title: 'Subagents' })
 
-    return { text: 'Subagents pane opened.' }
+    return { text: answer }
   })
 
   on('agent.spawn', async ($, e, next) => {
@@ -157,27 +177,36 @@ export const register: Register = on => {
     const { Box, Text, Button, Progress } = $.ui.resolve(e)
     const rows = await read($, agents)
     const now = await $.clock.now()
+    const look = await read($, theme)
+    const { land, clear, places } = THEMES[look]
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
+    let face = (_: AgentRow): ReturnType<typeof Box> | null => null
     if (e.surface !== 'terminal') {
       const { Svg } = $.ui.resolve(e)
       // Without an explicit size the frame stays small. A column is about
-      // 8 CSS pixels, and each half of the map is 320 by 224.
+      // 8 CSS pixels, and the halves of both maps
+      // are drawn 10 wide by 7 tall.
       const width = Math.min(640, Math.max(320, e.props.bodyColumns * 8))
       const height = (width * 7) / 10
       map = (
         <Box flexDirection="column">
-          {village(rows).map((source, i) => (
+          {(look === 'neon' ? city : village)(rows).map((source, i) => (
             <Svg
               source={source}
               width={width}
               height={height}
-              alt={`${i === 0 ? 'North' : 'South'} half of the village of ${rows.length} subagents`}
+              alt={`${i === 0 ? 'North' : 'South'} half of the ${land} of ${rows.length} subagents`}
               isInteractive
             />
           ))}
         </Box>
       )
+      if (look === 'neon') {
+        face = row => (
+          <Svg source={portrait(row, rows.indexOf(row))} width={42} height={39} alt={`${MOODS[moodOf(row.status)].label} pet`} />
+        )
+      }
     }
 
     const tally = (mood: Mood) => rows.filter(row => moodOf(row.status) === mood).length
@@ -206,7 +235,7 @@ export const register: Register = on => {
             {finished > 0 && (
               <Box flexDirection="row">
                 <Button key="clear-camp" onPress={() => clearCamp($)}>
-                  Clear camp
+                  {clear}
                 </Button>
               </Box>
             )}
@@ -216,12 +245,12 @@ export const register: Register = on => {
         {rows.length === 0 && (
           <Box flexDirection="column">
             <Text dimColor>No subagents yet.</Text>
-            <Text dimColor>The village is quiet. Ask Claude to launch some subagents to watch it fill up.</Text>
+            <Text dimColor>The {land} is quiet. Ask Claude to launch some subagents to watch it fill up.</Text>
           </Box>
         )}
         {ordered(rows).map(row => {
           const mood = moodOf(row.status)
-          const place = PLACES[zoneOf(row)]
+          const place = places[zoneOf(row)]
           const isDone = mood === 'done' || mood === 'failed'
           const time =
             row.startedAt === undefined ? '' : `${formatDuration((row.endedAt ?? now) - row.startedAt)} · `
@@ -236,7 +265,8 @@ export const register: Register = on => {
               marginLeft={row.parentId ? 2 : 0}
               {...(isTerminal ? {} : { borderStyle: 'round', borderColor: MOODS[mood].ink, paddingX: 1 })}
             >
-              <Box flexDirection="column" flexShrink={1}>
+              {face(row)}
+              <Box flexDirection="column" flexShrink={1} flexGrow={1}>
                 <Text bold={mood === 'running'} dimColor={isDone}>
                   {row.parentId ? '└ ' : ''}
                   <Text color={MOODS[mood].ink}>{MOODS[mood].mark}</Text> {row.type} · {row.description}

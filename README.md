@@ -23,6 +23,28 @@ A speech bubble over each busy worker names the tool it is using, the ring at it
 
 Above the map, a header counts the subagents in each state with a bar of how many have finished; once any have, a **Clear camp** button takes the finished and failed ones off the map and the list. Below it, a card for each subagent shows its state, place, how long it has run (or took), tool count and last tool, busy ones first, with a **View** button that opens its transcript. When a subagent finishes or fails, a short toast says so. In a terminal the header and list are shown without the map.
 
+## Themes
+
+The village has a second look: **neon**, a rainy cyberpunk city where every subagent is a little Claude pet with its own street gear.
+
+![The neon city with Claude pets at work: reading in the Data Vault, editing in the Fab Lab, searching in the Scan Pit, one afloat in the Standby Pool and three plugged in at the Charge Bar](docs/images/neon.png)
+
+```
+/agents-monitor theme neon
+/agents-monitor theme village
+```
+
+The choice is kept for your next sessions. `/agents-monitor theme` alone says which one is on.
+
+| Village | Neon |
+| --- | --- |
+| Library | Data Vault |
+| Workshop | Fab Lab |
+| Mine | Scan Pit |
+| Crossroads | Crossing |
+| River | Standby Pool |
+| Camp | Charge Bar |
+
 ## Install
 
 In a Claude Code terminal session:
@@ -63,12 +85,14 @@ claude plugin test .
 
 GitHub runs both on every push and pull request (`.github/workflows/test.yml`), with the latest Claude Code and no credentials.
 
-The screenshot above is drawn from sample subagents; `bun scripts/screenshot.ts` regenerates it (needs Playwright with Chromium).
+The screenshots above are drawn from sample subagents; `bun scripts/screenshot.ts` regenerates them (needs Playwright with Chromium).
 
 ## Credits
 
 Pixel art from [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by pixel-boy, released under CC0. It is stored as vector paths in `hooks/assets.ts`.
 
+The neon city is drawn in code, in `hooks/city.ts`. Its pets are a homage to the Claude Code mascot, which belongs to Anthropic; this is an unofficial project.
+
 ## License
 
-The code is released under the [MIT License](LICENSE). The pixel art is CC0, see Credits.
+The code is released under the [MIT License](LICENSE). The village's pixel art is CC0, see Credits.

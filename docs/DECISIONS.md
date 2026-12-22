@@ -2,6 +2,12 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — Temas: mismos lugares, otro dibujo
+Un tema cambia nombres, íconos, colores y el dibujo, no la lógica: las seis zonas y a qué lugar manda cada herramienta son las mismas (`THEMES` en `hooks/places.ts`). Se elige por comando, como pidió el usuario. El tema vive en un atom (redibuja el panel) y en `$.store` (dura entre sesiones); el inicial sigue siendo `village`.
+
+## 2026-12-22 — La ciudad neon se dibuja con código
+Sin assets ni fuentes web (un panel no las carga): `hooks/city.ts` arma el paisaje una vez al cargar el módulo, con un azar de semilla fija para que no cambie entre redibujos, y los letreros llevan sus propias letras de 5×5. Las mascotas son un homenaje a la de Claude Code, que es de Anthropic; el README lo dice.
+
 ## 2026-12-21 — CI con la última versión de Claude Code
 El workflow instala `@anthropic-ai/claude-code` sin fijar versión: los usuarios corren la última, así que conviene enterarse si una versión nueva rompe el mod. Si eso pasa, fijar la versión es la salida rápida. Sin credenciales: `validate` y `test` funcionan sin conexión a la API.
 
