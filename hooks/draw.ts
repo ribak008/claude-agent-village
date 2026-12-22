@@ -98,6 +98,7 @@ export function thought(row: AgentRow) {
   if (mood === 'waiting') return 'zZ'
   if (mood === 'done') return '✓'
   if (mood === 'failed') return '!'
+  if (row.quietSince !== undefined) return '?'
 
   return row.lastTool ?? '…'
 }

@@ -109,7 +109,7 @@ test('each half stays within the limit in bytes, with everyone walking and long 
   for (const shift of [0, 1, 2, 3, 4, 5, 6]) {
     const all = kinds.flatMap((kind, k) =>
       [0, 1, 2, 3, 4, 5, 6].map(i =>
-        go(row({ id: `${k}-${i}`, description: '日本'.repeat(200), parentId: `${i}-${k % 7}`, ...kinds[(k + shift) % 7] }), { status: 'running', ...kind }, START),
+        go(row({ id: `${k}-${i}`, description: '日本'.repeat(200), quietSince: 1, parentId: `${i}-${k % 7}`, ...kinds[(k + shift) % 7] }), { status: 'running', ...kind }, START),
       ),
     )
     for (const draw of [city, village])

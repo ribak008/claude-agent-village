@@ -2,6 +2,9 @@
 
 Registro de decisiones de diseño, para no volver a discutirlas. La más nueva arriba.
 
+## 2026-12-22 — La actividad se guarda aparte de las filas
+Las herramientas abiertas van en su propio atom (`calls`), que el panel no lee al dibujar: así el final de cada herramienta no redibuja el mapa ni reinicia sus animaciones. La fila cambia solo cuando el aviso aparece o se quita (`quietSince`). Se dice "quiet", no "stuck": puede estar pensando.
+
 ## 2026-12-22 — Familias con corona y banderín, no con líneas
 Un cable entre padre e hijos cruzaría todo el mapa y taparía letreros y globos, más aún cuando caminan. Las marcas van con cada agente, y la tarjeta lleva la misma para saber quién es quién.
 

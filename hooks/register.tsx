@@ -5,13 +5,17 @@ import type { AgentRow, Theme } from '../types'
 import { city, portrait } from './city'
 import { MOODS, NEWS_MS, THEMES, formatDuration, isTheme, moodOf, zoneOf, type Mood } from './places'
 import { crest, families } from './family'
+import { count, listen } from './quiet'
 import { village } from './village'
 import { follow } from './walk'
 
 const PANE = 'agent-monitor'
 const agents = atom({ plugin: 'agent-monitor', key: 'agents' } as const, [], {
-  shape: 'agents-3',
+  shape: 'agents-4',
 })
+// Open tool calls, to tell when an agent goes quiet. Kept out of the rows, and
+// never read while drawing: the end of a call is no reason to draw again.
+const calls = atom({ plugin: 'agent-monitor', key: 'calls' } as const, {})
 // Ids taken away with "Clear camp". The engine keeps listing an agent after it
 // ends, so without this the next refresh would bring it back.
 const cleared = atom({ plugin: 'agent-monitor', key: 'cleared' } as const, [])
@@ -43,7 +47,8 @@ function merge(seen: readonly AgentRow[], roster: readonly AgentInfo[], now: num
     // and be news, again.
     const isBack = old !== undefined && isOver(old.status) && !isOver(status)
     const times = isBack ? { startedAt: now, endedAt: undefined } : {}
-    next.set(id, { toolCount: 0, startedAt: now, ...old, ...times, id, type, description, status, parentId })
+    const woken = old && moodOf(old.status) !== 'running' && moodOf(status) === 'running' ? { wokenAt: now } : {}
+    next.set(id, { toolCount: 0, startedAt: now, ...old, ...times, ...woken, id, type, description, status, parentId })
   }
 
   return [...next.values()]
@@ -57,12 +62,14 @@ async function refresh($: EngineInterface) {
   const now = await $.clock.now()
   const seen = await read($, agents)
   const gone = new Set(await read($, cleared))
+  const heard = await read($, calls)
+  const look = (rows: readonly AgentRow[]) => listen(merge(rows, roster, now, gone), heard, now)
   // Skips the write, and its redraw, when nothing changed. The merge runs
   // again inside the updater so a concurrent count is not overwritten.
-  if (JSON.stringify(merge(seen, roster, now, gone)) !== JSON.stringify(seen)) {
+  if (JSON.stringify(look(seen)) !== JSON.stringify(seen)) {
     let ended: AgentRow[] = []
     await update($, agents, rows => {
-      const next = merge(rows, roster, now, gone)
+      const next = look(rows)
       ended = endings(rows, next)
 
       return next
@@ -172,10 +179,21 @@ export const register: Register = on => {
       await update($, agents, rows =>
         rows.map(row =>
           row.id === agentId
-            ? follow(row, { ...row, toolCount: row.toolCount + 1, lastTool: tool }, now)
+            ? follow(row, { ...row, toolCount: row.toolCount + 1, lastTool: tool, quietSince: undefined }, now)
             : row,
         ),
       )
+      const log = async (step: 1 | -1) => {
+        const listed = new Set((await read($, agents)).map(row => row.id))
+        const at = await $.clock.now()
+        await update($, calls, all => count(all, agentId, step, at, listed))
+      }
+      await log(1)
+      try {
+        return await next(e)
+      } finally {
+        await log(-1)
+      }
     }
 
     return next(e)
@@ -276,6 +294,13 @@ export const register: Register = on => {
           const mood = moodOf(row.status)
           const place = places[zoneOf(row)]
           const isDone = mood === 'done' || mood === 'failed'
+          const ink = row.quietSince === undefined ? MOODS[mood].ink : 'warning'
+          const doing =
+            row.quietSince !== undefined
+              ? `quiet for ${formatDuration(now - row.quietSince)}`
+              : mood === 'running'
+                ? place.doing
+                : MOODS[mood].label
           const time =
             row.startedAt === undefined ? '' : `${formatDuration((row.endedAt ?? now) - row.startedAt)} · `
 
@@ -287,16 +312,16 @@ export const register: Register = on => {
               alignItems="center"
               gap={1}
               marginLeft={row.parentId ? 2 : 0}
-              {...(isTerminal ? {} : { borderStyle: 'round', borderColor: MOODS[mood].ink, paddingX: 1 })}
+              {...(isTerminal ? {} : { borderStyle: 'round', borderColor: ink, paddingX: 1 })}
             >
               {face(row)}
               <Box flexDirection="column" flexShrink={1} flexGrow={1}>
                 <Text bold={mood === 'running'} dimColor={isDone}>
                   {row.parentId ? '└ ' : ''}
-                  <Text color={MOODS[mood].ink}>{MOODS[mood].mark}</Text> {row.type} · {row.description}
+                  <Text color={ink}>{row.quietSince === undefined ? MOODS[mood].mark : '?'}</Text> {row.type} · {row.description}
                 </Text>
                 <Text dimColor>
-                  {place.icon} {place.name} · {mood === 'running' ? place.doing : MOODS[mood].label} ·{' '}
+                  {place.icon} {place.name} · {doing} ·{' '}
                   {time}
                   {row.toolCount} tool {row.toolCount === 1 ? 'call' : 'calls'}
                   {row.lastTool ? ` · last: ${row.lastTool}` : ''}

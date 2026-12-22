@@ -3,6 +3,7 @@ import { ANIMALS, FOLK, NORTH, SOUTH, WORKERS } from './assets'
 import { BEHIND, FONT, HOP, STEP, after, blink, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip, type Point } from './draw'
 import { MARK_LIFT, defineMarks, families, marks } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
+import { QUIET_TAG, quietTag } from './quiet'
 import { isCrossing, walks, walkway, type Streets, type Walk } from './walk'
 
 export { zoneOf, type Zone }
@@ -128,8 +129,8 @@ const rings = (Object.keys(MOODS) as Mood[])
 
 function worker(x: number, y: number, row: AgentRow, id: string, isFresh: boolean, isWalking: boolean) {
   const mood = moodOf(row.status)
-  // Only a running agent marches in place.
-  const pose = mood === 'running' || isWalking ? `<use href="#${id}-m" x="${x}" y="${y}"/>` : still(id, x, y)
+  // Only a running agent marches in place, and not one gone quiet.
+  const pose = (mood === 'running' && row.quietSince === undefined) || isWalking ? `<use href="#${id}-m" x="${x}" y="${y}"/>` : still(id, x, y)
   const body = !isFresh || isWalking
     ? pose
     : mood === 'done'
@@ -227,6 +228,8 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
   const workers = new Set<number>()
   const kin = families(rows)
   const used = new Set<string>()
+  // Over everyone, so that a crowd does not hide them.
+  let tags = ''
   const counts = new Map<Zone, number>()
   for (const row of rows) counts.set(zoneOf(row), (counts.get(zoneOf(row)) ?? 0) + 1)
 
@@ -249,7 +252,11 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
     if (isBusy) effects += BUSY[zone]?.() ?? ''
     if (here.some(row => moodOf(row.status) === 'done' && isNews(row, now) && !walking.has(row))) effects += confetti()
 
-    for (const [row, seat] of seats(front, back, [x, y])) if (!walking.has(row)) actors += stand(row, seat)
+    for (const [row, seat] of seats(front, back, [x, y])) {
+      if (walking.has(row)) continue
+      actors += stand(row, seat)
+      if (row.quietSince !== undefined) tags += quietTag(seat[0] + 11, seat[1] + 6)
+    }
     // Bubbles would overlap in a crowd; the newest one here speaks for it,
     // above the heads of the row behind. If all are still on their way, the
     // last one speaks when it arrives.
@@ -274,13 +281,14 @@ function half(rows: readonly AgentRow[], part: 0 | 1, now: number, walking: Read
   const defs =
     rings +
     defineMarks(used) +
+    (tags && QUIET_TAG) +
     [...workers].map(i => define(`w${i}`, steps(WORKERS[i]!)) + march(`w${i}`)).join('') +
     folk.map(i => define(`f${i}-left`, steps(FOLK[i]!.left)) + define(`f${i}-right`, steps(FOLK[i]!.right))).join('') +
     animals.map(name => define(name, ANIMALS[name])).join('')
   const signs = SIGNS.filter(([, y]) => isHere(y))
     .map(([x, y, zone]) => sign(x, y, zone, counts.get(zone) ?? 0))
     .join('')
-  const scene = (part === 0 ? NORTH + northLife() : SOUTH + southLife()) + (hasStrollers ? STROLLS[part]!() : '') + effects + signs + actors
+  const scene = (part === 0 ? NORTH + northLife() : SOUTH + southLife()) + (hasStrollers ? STROLLS[part]!() : '') + effects + signs + actors + tags
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="448" viewBox="0 ${top} 320 224" shape-rendering="crispEdges"><defs>${defs}</defs>${scene}</svg>`
 }

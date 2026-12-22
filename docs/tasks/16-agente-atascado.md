@@ -1,6 +1,6 @@
 # 16 — Aviso de agente atascado
 
-- **Estado:** pendiente
+- **Estado:** hecha
 - **Prioridad:** media
 - **Grupo:** Uso diario
 
@@ -18,4 +18,6 @@ Notar cuándo un agente lleva mucho rato sin usar herramientas.
 - Funciona en los dos temas y en la terminal; tests con el reloj simulado.
 
 ## Registro
-_(vacío)_
+- 2026-12-22: `hooks/quiet.ts`. A los 3 minutos sin herramientas: etiqueta "?" parpadeante junto al agente (también si no es quien habla por el lugar), deja de marchar, y su tarjeta dice `quiet for 4m 12s` en color de aviso. También en la terminal.
+- No cuenta como inactividad una herramienta abierta, ni esperar a un agente que él lanzó y sigue vivo. El reloj parte de cero al volver de la espera o al trabajo.
+- Límite conocido: si el mod se recarga en medio de una herramienta, esa llamada queda como abierta y ese agente ya no recibe el aviso.

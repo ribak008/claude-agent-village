@@ -2,6 +2,7 @@ import type { AgentRow } from '../types'
 import { BEHIND, FONT, HOP, STEP, after, blink, burst, crowd, cycle, escape, rect, rise, seats, speakerOf, thought, tooltip } from './draw'
 import { MARK_LIFT, defineMarks, families, marks, type Kin } from './family'
 import { MOODS, THEMES, isNews, moodOf, zoneOf, type Mood, type Zone } from './places'
+import { QUIET_TAG, quietTag } from './quiet'
 import { isCrossing, walkway, walks, type Streets, type Walk } from './walk'
 
 // The "neon" theme: the same six places as a rainy cyberpunk city, with every
@@ -542,7 +543,7 @@ function resident(x: number, y: number, row: AgentRow, id: string, isFresh: bool
       ? rect(x - 1, y + 7, 16, 4, PINK) + rect(x + 3, y + 7, 3, 4, '#ffe3f7') + rect(x + 9, y + 7, 3, 4, '#ffe3f7')
       : rect(x + 1, y + 9, 12, 1, hex) + `<rect x="${x + 3}" y="${y + 10}" width="8" height="1" fill="${hex}" opacity=".3"/>`
   const bob =
-    mood === 'running'
+    mood === 'running' && row.quietSince === undefined
       ? '<animateTransform attributeName="transform" type="translate" values="0 0;0 -1" dur=".8s" calcMode="discrete" repeatCount="indefinite"/>'
       : isFresh && mood === 'done'
         ? HOP
@@ -624,6 +625,8 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
   const pets = new Map<string, string>()
   const kin = families(rows)
   const used = new Set<string>()
+  // Over everyone, so that a crowd does not hide them.
+  let tags = ''
 
   for (const [, y, zone] of SIGNS) if (isHere(y)) badges += badge(y, zone, crowd(rows, zone).here.length)
 
@@ -643,6 +646,7 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
       const marked = crested(kin.get(row), seat[0] - 7, seat[1], used)
       const body = resident(seat[0] - 7, seat[1], row, id, isNews(row, now), marked)
       actors += walk ? after(walk.seconds, body) : body
+      if (!walk && row.quietSince !== undefined) tags += quietTag(seat[0] + 4, seat[1] + 2)
     }
     // The newest one here speaks for the place, clear of the gear on every
     // head. If all are still on their way, the last one speaks when it arrives.
@@ -667,6 +671,7 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
 
   const defs =
     defineMarks(used) +
+    (tags && QUIET_TAG) +
     [...pets].map(([id, body]) => `<g id="${id}">${body}</g>`).join('') + `<path id="rain" fill="#9fb4ff" d="${SHEET_PATH}"/>`
   const traffic =
     part === 0
@@ -675,6 +680,6 @@ function half(rows: readonly AgentRow[], part: Half, now: number, walking: Reado
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="${(640 * height) / WIDTH}" viewBox="0 ${top} ${WIDTH} ${height}" shape-rendering="crispEdges">` +
-    `<defs>${defs}</defs>${scenery[part]}${traffic}${effects}${badges}${actors}${rain(part)}</svg>`
+    `<defs>${defs}</defs>${scenery[part]}${traffic}${effects}${badges}${actors}${tags}${rain(part)}</svg>`
   )
 }

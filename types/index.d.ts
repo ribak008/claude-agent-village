@@ -12,15 +12,22 @@ export type AgentRow = {
   startedAt?: number
   /** When the pane first saw it finished or failed. */
   endedAt?: number
+  /** When it last went from waiting to running. */
+  wokenAt?: number
+  /** Since when it has done nothing, once that is long enough to tell. */
+  quietSince?: number
   /** Where it was, and the places it turned to since, while on its way. */
   trail?: { from: Zone; stops: { zone: Zone; at: number }[] }
 }
+
+/** By agent: how many tool calls are open, and when one last began or ended. */
+export type Calls = Record<string, { open: number; at: number }>
 
 /** How the pane looks, chosen with `/agents-monitor theme <name>`. */
 export type Theme = 'village' | 'neon'
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; theme: Theme }
+    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; theme: Theme }
   }
 }
