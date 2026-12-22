@@ -29,7 +29,7 @@ A subagent that sent others wears a crown, and each one it sent carries a pennan
 
 A subagent that has used no tool for three minutes gets a `?` tag, and its card says how long it has been quiet. It may just be thinking: a long command, or waiting for a subagent it sent, does not count.
 
-Above the map, a header counts the subagents in each state with a bar of how many have finished; once any have, a **Clear camp** button takes the finished and failed ones off the map and the list. Below it, a card for each subagent shows its state, place, how long it has run (or took), tool count and last tool, busy ones first, with a **View** button that opens its transcript. When a subagent finishes or fails, a short toast says so. In a terminal the header and list are shown without the map.
+Above the map, a header counts the subagents in each state with a bar of how many have finished; once any have, a **Clear camp** button takes the finished and failed ones off the map and the list. Below it, a card for each subagent shows its state, place, how long it has run (or took), tool count and last tool, busy ones first, with a **View** button that opens its transcript. When a subagent finishes or fails, a short toast says so. At the foot, in small, is the version that is running. In a terminal the header and list are shown without the map.
 
 ## Themes
 

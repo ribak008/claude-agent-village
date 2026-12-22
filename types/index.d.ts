@@ -28,6 +28,6 @@ export type Theme = 'village' | 'neon'
 
 declare module 'claude-code' {
   interface PluginState {
-    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; theme: Theme }
+    'agent-monitor': { agents: Shaped<AgentRow[]>; cleared: string[]; calls: Calls; theme: Theme; version: string }
   }
 }

@@ -284,3 +284,32 @@ test('an agent put back to work is timed and announced again', async ($, on) => 
   expect(await card()).toBe('🔥 Camp · done · 30s · 1 tool call · last: Grep')
   expect(toasts).toEqual(['✓ Explore finished: Dig in 45s', '✓ Explore finished: Dig in 30s'])
 })
+
+test('the foot of the pane says which version is running', async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  on('ui.open', () => ({ value: { isPlaced: true } }) as never)
+  on('command.register', () => ({ value: undefined }) as never)
+  on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
+  on('agent.list', () => ({ value: [] }))
+  let manifest = '{ "version": "1.2.3" }'
+  const read: string[] = []
+  on('fs.read', (_, e) => (read.push(e.path), { value: manifest }) as never)
+  const foot = async (surface: 'terminal' | 'desktop') => {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const text = (await ui.find({ type: 'Text', text: /^v\d/ }))?.text
+    await ui.unmount()
+
+    return text
+  }
+
+  await $.session.start({ source: 'startup', cwd: '/x' } as never)
+  expect(read.every(path => path.endsWith('/.claude-plugin/plugin.json'))).toBe(true)
+  expect(await foot('desktop')).toBe('v1.2.3')
+  expect(await foot('terminal')).toBe('v1.2.3')
+
+  // An unreadable manifest leaves the foot out, and the pane works.
+  manifest = 'not json'
+  await $.session.start({ source: 'startup', cwd: '/x' } as never)
+  expect(await foot('desktop')).toBe(undefined)
+})

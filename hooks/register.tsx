@@ -116,6 +116,21 @@ async function tick($: EngineInterface) {
   if ((await read($, agents)).some(isMoving)) $.ui.invalidate('ui.render')
 }
 
+// The version that was loaded, for the foot of the pane; blank if it cannot be
+// told. Read once at the start: after an update the folder may hold a newer
+// one than what is running.
+const version = atom({ plugin: 'agent-monitor', key: 'version' } as const, '')
+
+async function ownVersion($: EngineInterface) {
+  try {
+    const manifest = JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`))
+
+    return typeof manifest.version === 'string' ? manifest.version : ''
+  } catch {
+    return ''
+  }
+}
+
 // Answers `/agents-monitor theme [name]`.
 async function pickTheme($: EngineInterface, name: string) {
   const names = Object.keys(THEMES).join(', ')
@@ -139,6 +154,8 @@ const ordered = (rows: readonly AgentRow[]) =>
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    const own = await ownVersion($)
+    await update($, version, () => own)
     const saved = await $.store.get('theme')
     if (isTheme(saved)) await update($, theme, (): Theme => saved)
     await $.command.register({
@@ -211,6 +228,7 @@ export const register: Register = on => {
     const rows = await read($, agents)
     const now = await $.clock.now()
     const look = await read($, theme)
+    const own = await read($, version)
     const { land, clear, tall, places } = THEMES[look]
     // The terminal has no Svg element; it keeps the list alone.
     let map = null
@@ -333,6 +351,13 @@ export const register: Register = on => {
             </Box>
           )
         })}
+        {own && (
+          <Box flexDirection="row" justifyContent="flex-end">
+            <Text dimColor>
+              v{own}
+            </Text>
+          </Box>
+        )}
       </Box>
     )
   })
