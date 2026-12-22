@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.13.0 — 2026-12-22
+
 - `/agents-monitor stats` sums up the session: how many subagents there were and how they ended, their time at work, their tool calls, and which one worked most. Clearing the camp does not change it.
 
 ## 0.12.0 — 2026-12-22
