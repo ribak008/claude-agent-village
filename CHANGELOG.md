@@ -4,6 +4,8 @@ All notable changes to this mod. Versions match `version` in `.claude-plugin/plu
 
 ## Unreleased
 
+## 0.10.0 — 2026-12-22
+
 - Map and cards: a running subagent that has used no tool for three minutes is told as quiet, with a `?` tag at its side and `quiet for 4m 12s` on its card, until its next tool. A tool that takes long does not count, nor does waiting for a subagent it sent.
 
 ## 0.9.0 — 2026-12-22
